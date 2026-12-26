@@ -39,9 +39,28 @@
   </tr>
 </table>
 
-
 ## Скачать
-Готовая сборка (Windows x64) — в разделе **[Releases](../../releases)**
+Готовые сборки для **Windows x64** и **macOS (Apple Silicon / Intel)** — в разделе **[Releases](../../releases)**.
+
+### Установка на Windows
+1. Скачайте `TruthBullet-v0.1.5-win-x64.zip` и распакуйте архив.
+2. Запустите `TruthBullet.exe` (ничего дополнительно устанавливать не нужно — .NET 8 уже внутри).
+3. Если **Windows SmartScreen** покажет предупреждение (у open-source приложения нет платной подписи) — нажмите **«Подробнее» → «Выполнить в любом случае»**.
+
+> Если при нажатии «Играть» игра не запускается и Steam зависает: откройте **Настройки → Система**, включите **«Прямой вход (`steam://connect/`)»** и нажмите **«Сохранить»**.
+
+### Установка на macOS
+1. Скачайте нужный архив:
+   - **Apple Silicon (M1 / M2 / M3 / M4):** `TruthBullet-v0.1.5-osx-arm64.zip`
+   - **Intel Mac:** `TruthBullet-v0.1.5-osx-x64.zip`
+2. Распакуйте архив — появится приложение **`TruthBullet.app`**.
+3. Если при первом запуске система пишет **«Приложение повреждено»** или **«Не удалось проверить разработчика»**, откройте **Терминал** (`Cmd + Пробел` → `Терминал`) и выполните команду (если приложение лежит в «Загрузках»):
+
+```bash
+xattr -cr ~/Downloads/TruthBullet.app && chmod +x ~/Downloads/TruthBullet.app/Contents/MacOS/TruthBullet && codesign --force --deep --sign - ~/Downloads/TruthBullet.app
+```
+
+> Если вы уже перетащили `TruthBullet.app` в папку **«Программы»**, замените `~/Downloads/TruthBullet.app` на `/Applications/TruthBullet.app`.
 
 ## Лицензия
 [MIT](LICENSE)
