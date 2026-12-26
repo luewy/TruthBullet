@@ -1,0 +1,411 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TruthBullet.ViewModels"
+        xmlns:views="using:TruthBullet.Views"
+        x:Class="TruthBullet.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="TruthBullet — Shinri Trial"
+        Icon="avares://TruthBullet/Assets/Icons/app_icon.ico"
+        Width="980"
+        Height="640"
+        MinWidth="820"
+        MinHeight="540"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        TransparencyLevelHint="AcrylicBlur, Blur, Transparent, None"
+        Background="Transparent">
+
+  <Grid>
+
+    <!-- ================================================================ -->
+    <!-- LAYER 1: FULL-BLEED BACKGROUND ART + SOFT VIGNETTE               -->
+    <!-- ================================================================ -->
+    <Grid Opacity="{Binding WindowBackgroundOpacity}" IsHitTestVisible="False">
+      <Border Background="{DynamicResource BackdropGradientBrush}" />
+      <Border Background="{DynamicResource BackdropAmbientGlowBrush}" />
+
+      <Image Source="{Binding BackgroundBitmap}"
+             Stretch="UniformToFill"
+             IsVisible="{Binding HasCustomBackground}" />
+
+      <Border Background="{DynamicResource BackdropScrimBrush}"
+              Opacity="{Binding BackgroundOverlayOpacity}" />
+
+      <Border>
+        <Border.Background>
+          <RadialGradientBrush Center="50%,48%" GradientOrigin="50%,48%" RadiusX="72%" RadiusY="74%">
+            <GradientStop Offset="0" Color="#00000000" />
+            <GradientStop Offset="0.68" Color="#18000000" />
+            <GradientStop Offset="1" Color="#99000000" />
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+    </Grid>
+
+    <!-- ================================================================ -->
+    <!-- LAYER 2: CLEAN FLOATING GAME HUD (no duplicate buttons)          -->
+    <!-- ================================================================ -->
+    <Grid>
+
+      <!-- Top invisible drag region -->
+      <Border Height="68"
+              VerticalAlignment="Top"
+              Background="Transparent"
+              PointerPressed="TitleBar_PointerPressed" />
+
+      <!-- TOP-LEFT: Minimalist TruthBullet Logo -->
+      <StackPanel HorizontalAlignment="Left"
+                  VerticalAlignment="Top"
+                  Margin="26,22,0,0"
+                  Orientation="Horizontal"
+                  Spacing="10"
+                  IsHitTestVisible="False">
+        <Image Source="avares://TruthBullet/Assets/Icons/app_icon.png"
+               Width="28"
+               Height="28"
+               VerticalAlignment="Center" />
+        <TextBlock Text="TRUTH BULLET"
+                   FontSize="17"
+                   FontWeight="Bold"
+                   FontStyle="Italic"
+                   LetterSpacing="1.2"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+      </StackPanel>
+
+      <!-- TOP-RIGHT: Separate Floating Elements (Online Badge + Settings + Window Controls) -->
+      <StackPanel HorizontalAlignment="Right"
+                  VerticalAlignment="Top"
+                  Margin="0,18,20,0"
+                  Orientation="Horizontal"
+                  Spacing="8">
+
+        <!-- Standalone Online Badge (JetBrains Mono) -->
+        <Border Classes="hud-pill"
+                Height="34"
+                Padding="12,0"
+                ToolTip.Tip="{Binding GModStatusLabel}">
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <Ellipse Classes="status-dot success" Width="6" Height="6" />
+            <TextBlock Classes="mono"
+                       Text="{Binding OnlineCounterText}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource SuccessBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Classes="mono"
+                       Text="{Binding OnlineCounterLabel}"
+                       FontSize="10.5"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Standalone Settings Button -->
+        <Button Classes="hud-tile"
+                Command="{Binding ToggleSettingsOverlayCommand}"
+                ToolTip.Tip="Настройки и оформление">
+          <PathIcon Width="15" Height="15"
+                    Foreground="{Binding $parent[Button].Foreground}"
+                    Data="M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12C19.2,11.67 19.18,11.36 19.13,11.06L21.16,9.48C21.34,9.34 21.39,9.07 21.28,8.87L19.36,5.55C19.24,5.33 18.99,5.26 18.77,5.33L16.38,6.29C15.88,5.91 15.35,5.59 14.76,5.35L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4H10.08C9.84,2.4 9.65,2.57 9.61,2.81L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33C5.02,5.25 4.77,5.33 4.65,5.55L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48L4.89,11.06C4.84,11.36 4.8,11.69 4.8,12C4.8,12.31 4.82,12.64 4.87,12.94L2.84,14.52C2.66,14.66 2.61,14.93 2.72,15.13L4.64,18.45C4.76,18.67 5.01,18.74 5.23,18.67L7.62,17.71C8.12,18.09 8.65,18.41 9.24,18.65L9.6,21.19C9.65,21.43 9.84,21.6 10.08,21.6H13.92C14.16,21.6 14.36,21.43 14.39,21.19L14.75,18.65C15.34,18.41 15.88,18.09 16.37,17.71L18.76,18.67C18.98,18.75 19.23,18.67 19.35,18.45L21.27,15.13C21.39,14.91 21.34,14.66 21.15,14.52L19.14,12.94ZM12,15.6C10.02,15.6 8.4,13.98 8.4,12C8.4,10.02 10.02,8.4 12,8.4C13.98,8.4 15.6,10.02 15.6,12C15.6,13.98 13.98,15.6 12,15.6Z" />
+        </Button>
+
+        <!-- Standalone Window Control Buttons (—, □, ✕) -->
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Classes="hud-tile"
+                  Click="MinimizeButton_Click"
+                  ToolTip.Tip="Свернуть">
+            <PathIcon Width="11" Height="11"
+                      Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M2,11 H22 V13 H2 Z" />
+          </Button>
+
+          <Button x:Name="MaximizeRestoreButton"
+                  Classes="hud-tile"
+                  Click="MaximizeRestoreButton_Click"
+                  ToolTip.Tip="Развернуть">
+            <Grid>
+              <PathIcon x:Name="MaximizeIcon"
+                        Width="10" Height="10"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Data="M4,4 H20 V20 H4 Z M6,6 V18 H18 V6 Z" />
+              <PathIcon x:Name="RestoreIcon"
+                        Width="11" Height="11"
+                        IsVisible="False"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Data="M7,4 H20 V17 H17 V15 H18 V6 H9 V7 H7 Z M4,8 H16 V20 H4 Z M6,10 V18 H14 V10 Z" />
+            </Grid>
+          </Button>
+
+          <Button Classes="hud-close"
+                  Click="CloseButton_Click"
+                  ToolTip.Tip="Закрыть">
+            <PathIcon Width="11" Height="11"
+                      Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M19,6.41 L17.59,5 L12,10.59 L6.41,5 L5,6.41 L10.59,12 L5,17.59 L6.41,19 L12,13.41 L17.59,19 L19,17.59 L13.41,12 Z" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- RIGHT EDGE (CENTER): Minimal Unique Utility Dock (Folder + Tools) -->
+      <Border Classes="hud-dock"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Center"
+              Margin="0,0,18,0">
+        <StackPanel Spacing="5">
+          <Button Classes="hud-icon"
+                  Command="{Binding OpenGModFolderCommand}"
+                  ToolTip.Tip="Открыть папку Garry's Mod">
+            <PathIcon Width="15" Height="15"
+                      Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" />
+          </Button>
+
+          <Rectangle Height="1" Width="18" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,2" />
+
+          <Button Classes="hud-icon-accent"
+                  Command="{Binding OpenToolsOverlayCommand}"
+                  ToolTip.Tip="Инструменты: Мастерская, Esc-меню, кеш">
+            <PathIcon Width="15" Height="15"
+                      Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z" />
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <!-- BOTTOM-LEFT: Compact Active Lobby HUD Card (single Servers & Refresh buttons) -->
+      <Border Classes="hud-pill"
+              Width="344"
+              CornerRadius="{DynamicResource HeroCornerRadius}"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Bottom"
+              Margin="26,0,0,26"
+              Padding="14,12">
+        <StackPanel Spacing="9">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Border Classes="badge-accent" Padding="6,2">
+                <TextBlock Classes="mono"
+                           Text="{Binding ServersPage.ServerSourceLabel}"
+                           FontSize="9.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+              </Border>
+              <Border Classes="badge-online"
+                      Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
+                      Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
+                      IsVisible="{Binding ServersPage.HasSelectedServerOnline}"
+                      Padding="6,2">
+                <TextBlock Classes="online-text"
+                           Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
+                           Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
+                           Text="{Binding ServersPage.SelectedServerOnline}"
+                           FontSize="10"
+                           FontWeight="SemiBold" />
+              </Border>
+              <Border Classes="badge-mono" IsVisible="{Binding ServersPage.HasSelectedServerPing}" Padding="6,2">
+                <TextBlock Classes="mono"
+                           Text="{Binding ServersPage.SelectedServerPing}"
+                           FontSize="10"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+              </Border>
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Classes="btn-ghost"
+                    Content="Обновить"
+                    Padding="9,4"
+                    FontSize="10.5"
+                    Margin="6,0,0,0"
+                    Command="{Binding ServersPage.RefreshServersCommand}" />
+          </Grid>
+
+          <StackPanel Spacing="3">
+            <TextBlock Text="{Binding ServersPage.SelectedServerName}"
+                       FontSize="14.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
+                       TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="mono"
+                         Text="{Binding ServersPage.SelectedServerAddress}"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextSecondaryBrush}" />
+              <TextBlock Classes="mono"
+                         Text="{Binding ServersPage.SelectedServerMap}"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextMutedBrush}"
+                         IsVisible="{Binding ServersPage.HasSelectedServerMap}"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <!-- Active Lobby Occupancy Meter -->
+            <Grid ColumnDefinitions="*,Auto"
+                  IsVisible="{Binding ServersPage.HasSelectedServerOnline}"
+                  Margin="0,3,0,0">
+              <ProgressBar Grid.Column="0"
+                           Classes="capacity-bar"
+                           Classes.low="{Binding ServersPage.IsSelectedServerLowLoad}"
+                           Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
+                           Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
+                           Value="{Binding ServersPage.SelectedServerFillPercent}"
+                           VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1"
+                         Classes="online-text"
+                         Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
+                         Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
+                         Text="{Binding ServersPage.SelectedServerFillPercentDisplay}"
+                         FontSize="10"
+                         FontWeight="SemiBold"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Center" />
+            </Grid>
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <Button Grid.Column="0"
+                    Classes="btn-secondary"
+                    Content="Список серверов"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Padding="10,6"
+                    Command="{Binding OpenServersOverlayCommand}" />
+
+            <Button Grid.Column="1"
+                    Classes="btn-reconnect"
+                    IsVisible="{Binding ServersPage.HasLastIp}"
+                    Command="{Binding ServersPage.ReconnectLastIpCommand}"
+                    Margin="8,0,0,0"
+                    Padding="10,6"
+                    ToolTip.Tip="{Binding ServersPage.LastFoundIp, StringFormat='Переподключиться к {0}'}"
+                    Content="Повтор" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- BOTTOM-CENTER: Minimal Floating Toast -->
+      <Border Classes="hud-pill"
+              IsVisible="{Binding HasStatusToast}"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Bottom"
+              MaxWidth="320"
+              Margin="50,0,0,34"
+              Padding="11,7">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Ellipse Grid.Column="0"
+                   Classes="status-dot"
+                   Classes.success="{Binding IsStatusSuccess}"
+                   Classes.warning="{Binding IsStatusWarning}"
+                   Classes.error="{Binding IsStatusError}"
+                   Margin="0,0,8,0" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding StatusMessage}"
+                     FontSize="11"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     TextTrimming="CharacterEllipsis"
+                     ToolTip.Tip="{Binding StatusMessage}"
+                     VerticalAlignment="Center" />
+          <Button Grid.Column="2"
+                  Classes="hud-icon"
+                  Width="20" Height="20"
+                  Margin="6,0,0,0"
+                  Command="{Binding DismissStatusCommand}"
+                  ToolTip.Tip="Скрыть">
+            <PathIcon Width="8" Height="8"
+                      Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M19,6.41 L17.59,5 L12,10.59 L6.41,5 L5,6.41 L10.59,12 L5,17.59 L6.41,19 L12,13.41 L17.59,19 L19,17.59 L13.41,12 Z" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- BOTTOM-RIGHT: Single Hero Crimson Play CTA -->
+      <Button Classes="btn-hero"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Bottom"
+              Margin="0,0,26,26"
+              Command="{Binding ServersPage.PlaySelectedServerCommand}"
+              ToolTip.Tip="{Binding ServersPage.SelectedServerName, StringFormat='Играть: {0}'}">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Border Width="28" Height="28"
+                  CornerRadius="14"
+                  Background="{DynamicResource AccentForegroundBrush}">
+            <Path Data="M10,7 L18,12 L10,17 Z"
+                  Fill="{DynamicResource AccentBrush}"
+                  Stretch="Uniform"
+                  Width="10" Height="10"
+                  Margin="2,0,0,0"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="Играть"
+                     FontSize="16"
+                     FontWeight="Bold"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+    </Grid>
+
+    <!-- ================================================================ -->
+    <!-- LAYER 3: OVERLAYS                                                -->
+    <!-- ================================================================ -->
+    <Grid IsVisible="{Binding IsAnyOverlayOpen}">
+      <Button Classes="overlay-backdrop" Command="{Binding CloseOverlaysCommand}" />
+
+      <!-- Settings Full-Window AAA Glass Overlay -->
+      <Border IsVisible="{Binding IsSettingsOverlayOpen}"
+              Background="#EA0C0A0B">
+        <views:SettingsView DataContext="{Binding SettingsPage}" />
+      </Border>
+
+      <!-- Hub Overlay: Servers & Tools -->
+      <Border Classes="overlay-panel"
+              IsVisible="{Binding IsHubOverlayOpen}"
+              Width="740"
+              MaxHeight="560"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Margin="24">
+        <Grid RowDefinitions="Auto,*">
+          <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="20,14,14,12">
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SurfaceInputBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource ControlCornerRadius}"
+                    Padding="3">
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <Button Classes="hud-tab"
+                        Classes.active="{Binding IsServersTab}"
+                        Command="{Binding SelectServersTabCommand}"
+                        Content="Главная / Серверы" />
+                <Button Classes="hud-tab"
+                        Classes.active="{Binding IsToolsTab}"
+                        Command="{Binding SelectToolsTabCommand}"
+                        Content="Инструменты" />
+              </StackPanel>
+            </Border>
+
+            <Button Grid.Column="2"
+                    Classes="hud-close"
+                    Command="{Binding CloseOverlaysCommand}"
+                    ToolTip.Tip="Закрыть (Esc)">
+              <PathIcon Width="12" Height="12"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Data="M19,6.41 L17.59,5 L12,10.59 L6.41,5 L5,6.41 L10.59,12 L5,17.59 L6.41,19 L12,13.41 L17.59,19 L19,17.59 L13.41,12 Z" />
+            </Button>
+          </Grid>
+
+          <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="{DynamicResource BorderSubtleBrush}" />
+
+          <ContentControl Grid.Row="1"
+                          Content="{Binding CurrentPage}"
+                          Margin="20,16,20,18" />
+        </Grid>
+      </Border>
+    </Grid>
+
+  </Grid>
+</Window>

@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Bundled fonts via avares:// for identical rendering across Windows & macOS -->
+  <FontFamily x:Key="UiFontFamily">avares://Avalonia.Fonts.Inter/Assets#Inter</FontFamily>
+  <FontFamily x:Key="MonoFontFamily">avares://TruthBullet/Assets/Fonts#JetBrains Mono</FontFamily>
+
+  <!-- Floating HUD CornerRadius tokens (pills=10, hero & banner=12) -->
+  <CornerRadius x:Key="PanelCornerRadius">10</CornerRadius>
+  <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
+  <CornerRadius x:Key="HeroCornerRadius">12</CornerRadius>
+  <CornerRadius x:Key="BadgeCornerRadius">6</CornerRadius>
+  <CornerRadius x:Key="TabCornerRadius">8</CornerRadius>
+
+  <!-- Atmospheric Dark-Crimson Full-Bleed Fallback Backdrop -->
+  <SolidColorBrush x:Key="WindowBgBrush" Color="#090708" />
+  <LinearGradientBrush x:Key="BackdropGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+    <GradientStop Offset="0" Color="#1C0C10" />
+    <GradientStop Offset="0.48" Color="#0E0A0C" />
+    <GradientStop Offset="1" Color="#070607" />
+  </LinearGradientBrush>
+  <RadialGradientBrush x:Key="BackdropAmbientGlowBrush" Center="70%,30%" GradientOrigin="70%,30%" RadiusX="62%" RadiusY="66%">
+    <GradientStop Offset="0" Color="#3EC82834" />
+    <GradientStop Offset="0.52" Color="#12C82834" />
+    <GradientStop Offset="1" Color="#000B090A" />
+  </RadialGradientBrush>
+  <SolidColorBrush x:Key="BackdropScrimBrush" Color="#080607" />
+
+  <!-- Translucent Floating HUD Plates (#80121212) -->
+  <SolidColorBrush x:Key="SurfaceHudBrush" Color="#80121212" />
+  <SolidColorBrush x:Key="SurfaceCardBrush" Color="#A3121212" />
+  <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="#B91F1C1D" />
+  <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="#C22A1B1E" />
+  <SolidColorBrush x:Key="SurfaceOverlayBrush" Color="#E0100E0F" />
+  <SolidColorBrush x:Key="SurfaceInputBrush" Color="#BD0B0B0C" />
+
+  <!-- Clean 1px subtle translucent borders -->
+  <SolidColorBrush x:Key="BorderSubtleBrush" Color="#2CFFFFFF" />
+  <SolidColorBrush x:Key="BorderStrongBrush" Color="#48FFFFFF" />
+
+  <!-- Rich Dark Crimson Accent (no acid/neon glow) -->
+  <SolidColorBrush x:Key="AccentBrush" Color="#C82834" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#DC3642" />
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#A41D28" />
+  <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FAF6F6" />
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="#2EC82834" />
+  <SolidColorBrush x:Key="AccentBorderBrush" Color="#94C82834" />
+
+  <SolidColorBrush x:Key="SecondaryAccentBrush" Color="#C8B0B2" />
+  <SolidColorBrush x:Key="SecondaryAccentSoftBrush" Color="#22C82834" />
+
+  <!-- Text -->
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F5F1F1" />
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C2BABC" />
+  <SolidColorBrush x:Key="TextMutedBrush" Color="#948B8D" />
+
+  <!-- Semantic Status -->
+  <SolidColorBrush x:Key="SuccessBrush" Color="#34D399" />
+  <SolidColorBrush x:Key="WarningBrush" Color="#F0B44C" />
+  <SolidColorBrush x:Key="ErrorBrush" Color="#EF5350" />
+  <SolidColorBrush x:Key="WindowCloseHoverBrush" Color="#C42834" />
+
+</ResourceDictionary>

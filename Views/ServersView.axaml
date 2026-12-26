@@ -1,0 +1,234 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TruthBullet.ViewModels"
+             xmlns:models="using:TruthBullet.Models"
+             x:Class="TruthBullet.Views.ServersView"
+             x:DataType="vm:ServersViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+    <!-- Header -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <StackPanel Grid.Column="0" Spacing="3">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Classes="micro-label" Text="SHINRI TRIAL" VerticalAlignment="Center" />
+          <Border Classes="badge-accent" Padding="6,1">
+            <TextBlock Classes="mono"
+                       Text="{Binding ServerSourceLabel}"
+                       FontSize="9.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+          </Border>
+        </StackPanel>
+        <TextBlock Classes="page-title" Text="Главная / Серверы" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Classes="btn-secondary"
+                Command="{Binding RefreshServersCommand}"
+                Content="Обновить" />
+        <Button Classes="btn-ghost"
+                Command="{Binding LaunchWithoutParamsCommand}"
+                Content="Без параметров" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Category Filter Strip & Sort Indicator -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+      <ItemsControl Grid.Column="0" ItemsSource="{Binding Categories}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="6" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CategoryFilterItem">
+            <Button Classes="filter-chip"
+                    Classes.active="{Binding IsSelected}"
+                    Content="{Binding Name}"
+                    Command="{Binding $parent[UserControl].((vm:ServersViewModel)DataContext).SelectCategoryCommand}"
+                    CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Grid.Column="1"
+                 Classes="mono"
+                 Text="Онлайн ↓"
+                 FontSize="10.5"
+                 Foreground="{DynamicResource TextMutedBrush}"
+                 VerticalAlignment="Center" />
+    </Grid>
+
+    <!-- Server List -->
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+      <StackPanel Spacing="8" Margin="0,0,4,0">
+        <ItemsControl ItemsSource="{Binding Servers}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:ServerEntry">
+              <Border Classes="server-row" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="*,Auto">
+
+                  <Button Grid.Column="0"
+                          Classes="server-select"
+                          Margin="0,0,12,0"
+                          Command="{Binding $parent[UserControl].((vm:ServersViewModel)DataContext).SelectServerCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel Spacing="5">
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Width="3" Height="14" CornerRadius="1"
+                                Background="{DynamicResource AccentBrush}"
+                                VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <Border Classes="badge-accent" Padding="6,1">
+                          <TextBlock Classes="mono"
+                                     Text="{Binding Category}"
+                                     FontSize="10"
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Border>
+                        <Border Classes="badge-online"
+                                Classes.medium="{Binding IsMediumLoad}"
+                                Classes.high="{Binding IsHighLoad}"
+                                IsVisible="{Binding HasOnlineInfo}">
+                          <TextBlock Classes="online-text"
+                                     Classes.medium="{Binding IsMediumLoad}"
+                                     Classes.high="{Binding IsHighLoad}"
+                                     Text="{Binding OnlineDisplay}"
+                                     FontSize="10.5"
+                                     FontWeight="SemiBold" />
+                        </Border>
+                        <Border Classes="badge-mono" IsVisible="{Binding HasPing}">
+                          <TextBlock Classes="mono"
+                                     Text="{Binding PingDisplay}"
+                                     FontSize="10"
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Border>
+                      </StackPanel>
+
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="11,0,0,0">
+                        <Border Classes="badge-mono">
+                          <TextBlock Classes="mono"
+                                     Text="{Binding Address}"
+                                     FontSize="11"
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Border>
+                        <Border Classes="badge-mono" IsVisible="{Binding HasMap}">
+                          <TextBlock Classes="mono"
+                                     Text="{Binding Map}"
+                                     FontSize="11"
+                                     Foreground="{DynamicResource TextMutedBrush}" />
+                        </Border>
+                      </StackPanel>
+
+                      <!-- Server Occupancy Meter -->
+                      <Grid ColumnDefinitions="*,Auto"
+                            IsVisible="{Binding HasOnlineInfo}"
+                            Margin="11,2,0,0"
+                            MaxWidth="280"
+                            HorizontalAlignment="Left">
+                        <ProgressBar Grid.Column="0"
+                                     Classes="capacity-bar"
+                                     Classes.low="{Binding IsLowLoad}"
+                                     Classes.medium="{Binding IsMediumLoad}"
+                                     Classes.high="{Binding IsHighLoad}"
+                                     Value="{Binding FillPercent}"
+                                     MinWidth="150"
+                                     VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1"
+                                   Classes="online-text"
+                                   Classes.medium="{Binding IsMediumLoad}"
+                                   Classes.high="{Binding IsHighLoad}"
+                                   Text="{Binding FillPercentDisplay}"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Margin="8,0,0,0"
+                                   VerticalAlignment="Center" />
+                      </Grid>
+
+                      <TextBlock Classes="muted"
+                                 Text="{Binding Description}"
+                                 TextWrapping="Wrap"
+                                 MaxLines="1"
+                                 TextTrimming="CharacterEllipsis"
+                                 Margin="11,0,0,0"
+                                 IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </Button>
+
+                  <StackPanel Grid.Column="1"
+                              Orientation="Horizontal"
+                              Spacing="6"
+                              VerticalAlignment="Center">
+                    <Button Classes="btn-secondary"
+                            Content="Копировать IP"
+                            Padding="10,6"
+                            Command="{Binding $parent[UserControl].((vm:ServersViewModel)DataContext).CopyIpCommand}"
+                            CommandParameter="{Binding}" />
+                    <Button Classes="btn-primary"
+                            Content="Играть"
+                            Padding="14,6"
+                            Command="{Binding $parent[UserControl].((vm:ServersViewModel)DataContext).PlayServerCommand}"
+                            CommandParameter="{Binding}" />
+                  </StackPanel>
+
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Classes="panel" IsVisible="{Binding !HasServers}">
+          <StackPanel Spacing="4" HorizontalAlignment="Center" Margin="0,12">
+            <TextBlock Classes="section-title" Text="В этой категории нет серверов" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted"
+                       Text="Нажмите «Обновить» или выберите другую категорию."
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Bottom: Console.log Reconnect + Launch Args -->
+    <Border Grid.Row="3" Classes="panel" Padding="14,11">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Classes="micro-label" Text="CONSOLE.LOG" VerticalAlignment="Center" />
+          <Border Classes="badge-accent" IsVisible="{Binding HasLastIp}">
+            <TextBlock Classes="mono"
+                       Text="{Binding LastFoundIp}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource AccentBrush}" />
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="3" Margin="0,4,12,0">
+          <TextBlock Classes="muted"
+                     Text="{Binding LastIpStatusText}"
+                     TextWrapping="Wrap" />
+          <TextBlock Classes="mono"
+                     Text="{Binding LaunchArgsSummary, StringFormat='Аргументы: {0}'}"
+                     FontSize="10.5"
+                     Foreground="{DynamicResource TextMutedBrush}"
+                     TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+          <Button Classes="btn-ghost"
+                  Command="{Binding RefreshConsoleLogCommand}"
+                  Content="Обновить" />
+          <Button Classes="btn-reconnect"
+                  Command="{Binding ReconnectLastIpCommand}"
+                  Content="Переподключиться" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+  </Grid>
+</UserControl>

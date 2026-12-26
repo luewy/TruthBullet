@@ -1,0 +1,477 @@
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using TruthBullet.Models;
+using TruthBullet.Services;
+
+namespace TruthBullet.ViewModels;
+
+public partial class MainWindowViewModel : ViewModelBase
+{
+    private readonly IGModFileService _fileService;
+    private readonly ISteamLauncherService _steamLauncherService;
+    private readonly IConfigService _configService;
+    private readonly IThemeService _themeService;
+    private readonly IUiSoundService _soundService;
+    private readonly IDiscordPresenceService _discordPresenceService;
+
+    private LauncherConfig _config;
+    private string? _loadedBackgroundPath;
+    private bool _isInitializing = true;
+    private bool _hasPendingConfigSave;
+    private CancellationTokenSource? _autoSaveCts;
+
+    [ObservableProperty]
+    private ViewModelBase _currentPage;
+
+    [ObservableProperty]
+    private bool _isServersTab = true;
+
+    [ObservableProperty]
+    private bool _isToolsTab;
+
+    [ObservableProperty]
+    private bool _isSettingsTab;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAnyOverlayOpen))]
+    private bool _isSettingsOverlayOpen;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAnyOverlayOpen))]
+    private bool _isHubOverlayOpen;
+
+    [ObservableProperty]
+    private bool _isGModReady;
+
+    [ObservableProperty]
+    private string _gModStatusLabel = "GMod не найден";
+
+    [ObservableProperty]
+    private string _onlineCounterText = "0";
+
+    [ObservableProperty]
+    private string _onlineCounterLabel = "серв.";
+
+    [ObservableProperty]
+    private string _statusMessage = "Готов к запуску.";
+
+    [ObservableProperty]
+    private bool _hasStatusToast;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStatusError))]
+    [NotifyPropertyChangedFor(nameof(IsStatusWarning))]
+    [NotifyPropertyChangedFor(nameof(IsStatusSuccess))]
+    private StatusSeverity _statusSeverity = StatusSeverity.Info;
+
+    [ObservableProperty]
+    private Bitmap? _backgroundBitmap;
+
+    [ObservableProperty]
+    private bool _hasCustomBackground;
+
+    [ObservableProperty]
+    private double _backgroundOverlayOpacity = LauncherConfig.DefaultBackgroundOverlayOpacity;
+
+    [ObservableProperty]
+    private double _windowBackgroundOpacity = LauncherConfig.DefaultWindowBackgroundOpacity;
+
+    [ObservableProperty]
+    private string _accentHexDisplay = LauncherConfig.DefaultAccentColorHex;
+
+    public MainWindowViewModel(
+        IGModFileService fileService,
+        ISteamLauncherService steamLauncherService,
+        IConfigService configService,
+        IServerListService serverListService,
+        IPlatformUiService platformUiService,
+        IThemeService themeService,
+        IGModMenuService menuService,
+        IWorkshopService workshopService,
+        IDiscordPresenceService discordPresenceService,
+        IUiSoundService soundService)
+    {
+        _fileService = fileService;
+        _steamLauncherService = steamLauncherService;
+        _configService = configService;
+        _themeService = themeService;
+        _soundService = soundService;
+        _discordPresenceService = discordPresenceService;
+
+        ServersPage = new ServersViewModel(
+            steamLauncherService,
+            fileService,
+            menuService,
+            serverListService,
+            platformUiService,
+            SetStatus,
+            UpdateOnlineCounter);
+        ToolsPage = new ToolsViewModel(
+            fileService,
+            menuService,
+            workshopService,
+            steamLauncherService,
+            SetStatus,
+            OnEscMenuStateChanged,
+            OnWorkshopConfigChanged);
+        SettingsPage = new SettingsViewModel(
+            fileService,
+            configService,
+            platformUiService,
+            themeService,
+            soundService,
+            steamLauncherService,
+            discordPresenceService,
+            ApplyConfig,
+            ApplyAppearancePreview,
+            SetStatus,
+            OnSoundSettingsChanged,
+            OnGameSettingsChanged,
+            OnDiscordSettingsChanged,
+            CloseOverlays);
+
+        _config = configService.LoadOrCreate(out var warningMessage);
+        _currentPage = ServersPage;
+        ApplyConfig(_config);
+
+        // Refresh installed in-game Esc menu so fixes/accent sync immediately without manual reinstall.
+        if ((_config.SyncInGameEscMenu || menuService.IsInstalled(_config.GModPath)) &&
+            fileService.IsValidGModPath(_config.GModPath))
+        {
+            menuService.InstallOrUpdate(_config.GModPath, _config.AccentColorHex);
+        }
+
+        // Refresh Workshop auto-mount Lua module if enabled with cached addon IDs.
+        if (_config.AutoMountWorkshop &&
+            _config.CachedWorkshopAddonIds.Count > 0 &&
+            fileService.IsValidGModPath(_config.GModPath))
+        {
+            var colId = workshopService.ExtractCollectionId(_config.WorkshopCollectionInput) ?? string.Empty;
+            workshopService.SyncAutoMountLua(_config.GModPath, colId, _config.CachedWorkshopAddonIds, enabled: true);
+        }
+
+        _isInitializing = false;
+
+        if (!string.IsNullOrWhiteSpace(warningMessage))
+        {
+            SetStatus(warningMessage, StatusSeverity.Warning);
+        }
+        else if (!IsGModReady)
+        {
+            SetStatus("Garry's Mod не найден. Укажите путь в настройках (шестерёнка).", StatusSeverity.Warning);
+        }
+        else
+        {
+            HasStatusToast = false;
+        }
+
+        // Auto-query Shinri Trial lobbies via UDP A2S_INFO on startup.
+        _ = ServersPage.RefreshServersCommand.ExecuteAsync(null);
+
+        // Silently load configured Steam Workshop collection in the background.
+        if (!string.IsNullOrWhiteSpace(_config.WorkshopCollectionInput))
+        {
+            _ = ToolsPage.RefreshWorkshopSilentlyAsync();
+        }
+    }
+
+    public ServersViewModel ServersPage { get; }
+    public ToolsViewModel ToolsPage { get; }
+    public SettingsViewModel SettingsPage { get; }
+
+    public bool IsAnyOverlayOpen => IsSettingsOverlayOpen || IsHubOverlayOpen;
+    public bool IsStatusError => StatusSeverity == StatusSeverity.Error;
+    public bool IsStatusWarning => StatusSeverity == StatusSeverity.Warning;
+    public bool IsStatusSuccess => StatusSeverity == StatusSeverity.Success;
+
+    public void FlushPendingConfigSave()
+    {
+        _autoSaveCts?.Cancel();
+        _autoSaveCts?.Dispose();
+        _autoSaveCts = null;
+
+        if (_hasPendingConfigSave)
+        {
+            _hasPendingConfigSave = false;
+            _configService.Save(_config);
+        }
+    }
+
+    [RelayCommand]
+    private void SelectServersTab()
+    {
+        IsServersTab = true;
+        IsToolsTab = false;
+        IsSettingsTab = false;
+        CurrentPage = ServersPage;
+        IsSettingsOverlayOpen = false;
+        IsHubOverlayOpen = true;
+    }
+
+    [RelayCommand]
+    private void SelectToolsTab()
+    {
+        IsServersTab = false;
+        IsToolsTab = true;
+        IsSettingsTab = false;
+        CurrentPage = ToolsPage;
+        IsSettingsOverlayOpen = false;
+        IsHubOverlayOpen = true;
+        _ = ToolsPage.RefreshCacheSizeCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void SelectSettingsTab()
+    {
+        IsServersTab = false;
+        IsToolsTab = false;
+        IsSettingsTab = true;
+        CurrentPage = SettingsPage;
+        IsHubOverlayOpen = false;
+        IsSettingsOverlayOpen = true;
+    }
+
+    [RelayCommand]
+    private void ToggleSettingsOverlay()
+    {
+        if (IsSettingsOverlayOpen)
+        {
+            IsSettingsOverlayOpen = false;
+        }
+        else
+        {
+            SelectSettingsTab();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenServersOverlay() => SelectServersTab();
+
+    [RelayCommand]
+    private void OpenToolsOverlay() => SelectToolsTab();
+
+    [RelayCommand]
+    private void CloseOverlays()
+    {
+        IsSettingsOverlayOpen = false;
+        IsHubOverlayOpen = false;
+    }
+
+    [RelayCommand]
+    private void DismissStatus()
+    {
+        HasStatusToast = false;
+    }
+
+    [RelayCommand]
+    private void LaunchWithoutParams()
+    {
+        var result = _steamLauncherService.LaunchWithoutParameters();
+        SetStatus(result.Message, result.Severity);
+    }
+
+    [RelayCommand]
+    private void OpenGModFolder()
+    {
+        var result = _fileService.OpenGModFolder(_config.GModPath);
+        SetStatus(result.Message, result.Severity);
+    }
+
+    [RelayCommand]
+    private void RefreshConsoleLogQuick()
+    {
+        ServersPage.RefreshConsoleLogCommand.Execute(null);
+    }
+
+    private void ApplyConfig(LauncherConfig config)
+    {
+        _config = config;
+        _hasPendingConfigSave = false;
+        IsGModReady = _fileService.IsValidGModPath(config.GModPath);
+        GModStatusLabel = IsGModReady ? "GMod обнаружен" : "GMod не найден";
+
+        ApplyAppearanceCore(
+            new AppearanceSettings(
+                config.AccentColorHex,
+                config.SurfaceContrast,
+                config.WindowBackgroundOpacity,
+                config.PanelOpacity,
+                config.CornerRadius),
+            config.BackgroundImagePath,
+            config.BackgroundOverlayOpacity);
+
+        _soundService.Configure(config.UiSoundsEnabled, config.UiSoundVolume);
+        _discordPresenceService.Configure(
+            config.DiscordRpcEnabled,
+            config.DiscordAppId,
+            config.DiscordLargeImageKey,
+            config.GModPath,
+            config.Servers);
+
+        ServersPage.ReloadFromConfig(config);
+        ToolsPage.ReloadFromConfig(config);
+        SettingsPage.LoadFromConfig(config);
+
+        UpdateOnlineCounter();
+    }
+
+    private void OnSoundSettingsChanged(bool enabled, double volume)
+    {
+        _config.UiSoundsEnabled = enabled;
+        _config.UiSoundVolume = Math.Clamp(volume, 0.0, 1.0);
+        ScheduleAutoSave();
+    }
+
+    private void OnGameSettingsChanged(GModGameSettings gameSettings)
+    {
+        _config.GameSettings = gameSettings;
+        ServersPage.UpdateGameSettings(gameSettings);
+        ScheduleAutoSave();
+    }
+
+    private void OnEscMenuStateChanged(bool installed)
+    {
+        _config.SyncInGameEscMenu = installed;
+        ServersPage.UpdateEscMenuSync(installed, _config.AccentColorHex);
+        ScheduleAutoSave();
+    }
+
+    private void OnWorkshopConfigChanged(string collectionInput, bool autoMount, List<string> cachedAddonIds)
+    {
+        _config.WorkshopCollectionInput = (collectionInput ?? string.Empty).Trim();
+        _config.AutoMountWorkshop = autoMount;
+        _config.CachedWorkshopAddonIds = cachedAddonIds ?? [];
+        ScheduleAutoSave();
+    }
+
+    private void OnDiscordSettingsChanged(bool enabled, string appId, string largeImageKey)
+    {
+        _config.DiscordRpcEnabled = enabled;
+        _config.DiscordAppId = appId;
+        _config.DiscordLargeImageKey = string.IsNullOrWhiteSpace(largeImageKey)
+            ? LauncherConfig.DefaultDiscordLargeImageKey
+            : largeImageKey;
+
+        _discordPresenceService.Configure(
+            _config.DiscordRpcEnabled,
+            _config.DiscordAppId,
+            _config.DiscordLargeImageKey,
+            _config.GModPath,
+            ServersPage.Servers.Count > 0 ? ServersPage.Servers.ToList() : _config.Servers);
+
+        ScheduleAutoSave();
+    }
+
+    private void UpdateOnlineCounter()
+    {
+        if (ServersPage.Servers.Count > 0)
+        {
+            _discordPresenceService.UpdateKnownServers(ServersPage.Servers.ToList());
+        }
+
+        if (ServersPage.TotalMaxPlayers > 0 && ServersPage.HasLiveQueryData)
+        {
+            OnlineCounterText = ServersPage.TotalPlayersOnline.ToString();
+            OnlineCounterLabel = "онлайн";
+        }
+        else
+        {
+            OnlineCounterText = ServersPage.Servers.Count.ToString();
+            OnlineCounterLabel = IsGModReady ? "лобби" : "GMod ?";
+        }
+    }
+
+    private void ApplyAppearancePreview(AppearanceSettings settings, string backgroundPath, double overlayOpacity)
+    {
+        ApplyAppearanceCore(settings, backgroundPath, overlayOpacity);
+
+        if (_isInitializing)
+            return;
+
+        _config.AccentColorHex = settings.AccentColorHex;
+        _config.SurfaceContrast = Math.Clamp(settings.SurfaceContrast, 0.0, 1.0);
+        _config.WindowBackgroundOpacity = Math.Clamp(settings.WindowBackgroundOpacity, 0.35, 1.0);
+        _config.PanelOpacity = Math.Clamp(settings.PanelOpacity, 0.25, 0.95);
+        _config.CornerRadius = Math.Round(Math.Clamp(settings.CornerRadius, 0.0, 16.0));
+        _config.BackgroundImagePath = (backgroundPath ?? string.Empty).Trim();
+        _config.BackgroundOverlayOpacity = Math.Clamp(overlayOpacity, 0.0, 0.90);
+
+        ToolsPage.UpdateAccentColor(settings.AccentColorHex);
+        ServersPage.UpdateEscMenuSync(_config.SyncInGameEscMenu, settings.AccentColorHex);
+
+        ScheduleAutoSave();
+    }
+
+    private void ApplyAppearanceCore(AppearanceSettings settings, string backgroundPath, double overlayOpacity)
+    {
+        _themeService.ApplyAppearance(settings);
+        AccentHexDisplay = settings.AccentColorHex;
+        WindowBackgroundOpacity = Math.Clamp(settings.WindowBackgroundOpacity, 0.35, 1.0);
+        BackgroundOverlayOpacity = Math.Clamp(overlayOpacity, 0.0, 0.90);
+
+        var trimmedPath = (backgroundPath ?? string.Empty).Trim();
+        if (!string.Equals(_loadedBackgroundPath, trimmedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            _loadedBackgroundPath = trimmedPath;
+            var oldBitmap = BackgroundBitmap;
+            Bitmap? loaded;
+
+            if (string.IsNullOrEmpty(trimmedPath))
+            {
+                loaded = _themeService.LoadDefaultBackgroundBitmap();
+            }
+            else
+            {
+                loaded = _themeService.LoadBackgroundBitmap(trimmedPath, out var error);
+                if (loaded is null)
+                {
+                    loaded = _themeService.LoadDefaultBackgroundBitmap();
+                    if (!string.IsNullOrWhiteSpace(error))
+                    {
+                        SetStatus(error, StatusSeverity.Warning);
+                    }
+                }
+            }
+
+            BackgroundBitmap = loaded;
+            HasCustomBackground = loaded is not null;
+
+            oldBitmap?.Dispose();
+        }
+    }
+
+    private void ScheduleAutoSave()
+    {
+        _hasPendingConfigSave = true;
+
+        _autoSaveCts?.Cancel();
+        _autoSaveCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _autoSaveCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(300, cts.Token).ConfigureAwait(false);
+                if (!cts.IsCancellationRequested && _hasPendingConfigSave)
+                {
+                    _hasPendingConfigSave = false;
+                    _configService.Save(_config);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by a newer change or immediate flush on exit.
+            }
+        });
+    }
+
+    private void SetStatus(string message, StatusSeverity severity)
+    {
+        StatusMessage = message;
+        StatusSeverity = severity;
+        HasStatusToast = !string.IsNullOrWhiteSpace(message);
+    }
+}

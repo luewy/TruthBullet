@@ -1,0 +1,854 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TruthBullet.ViewModels"
+             xmlns:behaviors="using:TruthBullet.Behaviors"
+             x:Class="TruthBullet.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="26,18,26,16">
+
+    <!-- ================================================================ -->
+    <!-- TOP BAR: < НАСТРОЙКИ   |   [Q] 5 Labeled Tabs [E]   |  Сохранить -->
+    <!-- ================================================================ -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,18">
+
+      <Button Grid.Column="0"
+              Classes="settings-back"
+              Command="{Binding CloseSettingsCommand}"
+              VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <PathIcon Width="12" Height="12"
+                    Foreground="{Binding $parent[Button].Foreground}"
+                    Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+          <TextBlock Text="НАСТРОЙКИ"
+                     FontSize="15.5"
+                     FontWeight="Bold"
+                     LetterSpacing="1.5"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <!-- Centered Labeled Tabs with Q / E Keycaps -->
+      <StackPanel Grid.Column="1"
+                  Orientation="Horizontal"
+                  Spacing="6"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center">
+        <Border Classes="keycap" Margin="0,0,2,0">
+          <TextBlock Classes="mono" Text="Q" FontSize="10" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Border>
+
+        <Button Classes="settings-tab-btn"
+                Classes.active="{Binding IsAppearanceSection}"
+                Command="{Binding SelectSectionCommand}"
+                CommandParameter="0">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <PathIcon Width="14" Height="14" Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z" />
+            <TextBlock Text="Оформление" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button Classes="settings-tab-btn"
+                Classes.active="{Binding IsSoundSection}"
+                Command="{Binding SelectSectionCommand}"
+                CommandParameter="1">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <PathIcon Width="14" Height="14" Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M3,9V15H7L12,20V4L7,9H3Z" />
+            <TextBlock Text="Звук" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button Classes="settings-tab-btn"
+                Classes.active="{Binding IsGraphicsSection}"
+                Command="{Binding SelectSectionCommand}"
+                CommandParameter="2">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <PathIcon Width="14" Height="14" Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M17,10.5V7A1,1 0 0,0 16,6H4A1,1 0 0,0 3,7V17A1,1 0 0,0 4,18H16A1,1 0 0,0 17,17V13.5L21,17.5V6.5L17,10.5Z" />
+            <TextBlock Text="Графика" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button Classes="settings-tab-btn"
+                Classes.active="{Binding IsControlsSection}"
+                Command="{Binding SelectSectionCommand}"
+                CommandParameter="3">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <PathIcon Width="14" Height="14" Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M7,9H17A2,2 0 0,1 19,11V15A2,2 0 0,1 17,17H7A2,2 0 0,1 5,15V11A2,2 0 0,1 7,9M7,11V13H9V11H7M11,11V13H13V11H11M15,11V13H17V11H15M8,14V15H16V14H8Z" />
+            <TextBlock Text="Управление" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button Classes="settings-tab-btn"
+                Classes.active="{Binding IsSystemSection}"
+                Command="{Binding SelectSectionCommand}"
+                CommandParameter="4">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <PathIcon Width="14" Height="14" Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12C19.2,11.67 19.18,11.36 19.13,11.06L21.16,9.48L19.36,5.55L16.38,6.29L14.4,2.81H10.08L9.25,5.35L5.24,5.33L2.74,8.87L4.89,11.06L4.8,12L4.87,12.94L2.84,14.52L4.64,18.45L7.62,17.71L9.6,21.19H13.92L14.75,18.65L18.76,18.67L21.27,15.13L19.14,12.94ZM12,15.6C10.02,15.6 8.4,13.98 8.4,12C8.4,10.02 10.02,8.4 12,8.4C13.98,8.4 15.6,10.02 15.6,12C15.6,13.98 13.98,15.6 12,15.6Z" />
+            <TextBlock Text="Система" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Border Classes="keycap" Margin="2,0,0,0">
+          <TextBlock Classes="mono" Text="E" FontSize="10" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Border>
+      </StackPanel>
+
+      <Button Grid.Column="2"
+              Classes="btn-primary"
+              Command="{Binding SaveSettingsCommand}"
+              Content="Сохранить"
+              VerticalAlignment="Center"
+              Padding="15,7" />
+    </Grid>
+
+    <!-- ================================================================ -->
+    <!-- SPLIT BODY: Left List | 1px divider | Right Description          -->
+    <!-- ================================================================ -->
+    <Grid Grid.Row="1" ColumnDefinitions="1.45*,1,1*">
+
+      <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="0,0,16,0">
+        <StackPanel Spacing="2">
+
+          <!-- ========== TAB 0: ОФОРМЛЕНИЕ ========== -->
+          <StackPanel IsVisible="{Binding IsAppearanceSection}" Spacing="2">
+            <TextBlock Text="Внешний вид" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,0,0,6" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row"
+                    PointerEntered="SettingRow_PointerEntered"
+                    Tag="Акцентный цвет|Определяет цвет главной кнопки «Играть», индикаторов и подсветки элементов интерфейса.">
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="Акцентный цвет" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="mono" Text="{Binding AccentColorHex}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Margin="0,0,10,0">
+                  <Button Classes="color-swatch" Background="#C82834" Command="{Binding SelectAccentPresetCommand}" CommandParameter="#C82834" />
+                  <Button Classes="color-swatch" Background="#9E1B2B" Command="{Binding SelectAccentPresetCommand}" CommandParameter="#9E1B2B" />
+                  <Button Classes="color-swatch" Background="#D44A2C" Command="{Binding SelectAccentPresetCommand}" CommandParameter="#D44A2C" />
+                  <Button Classes="color-swatch" Background="#E0BE73" Command="{Binding SelectAccentPresetCommand}" CommandParameter="#E0BE73" />
+                  <Button Classes="color-swatch" Background="#5A7FA3" Command="{Binding SelectAccentPresetCommand}" CommandParameter="#5A7FA3" />
+                  <Button Classes="color-swatch" Background="#2B9E6F" Command="{Binding SelectAccentPresetCommand}" CommandParameter="#2B9E6F" />
+                </StackPanel>
+                <ColorPicker Grid.Column="2" Color="{Binding AccentColor, Mode=TwoWay}" IsAlphaEnabled="False" IsAlphaVisible="False" IsHexInputVisible="True" />
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Затемнение фона|Регулирует интенсивность тёмной подложки поверх обоев.">
+              <Grid ColumnDefinitions="*,52,180">
+                <TextBlock Grid.Column="0" Text="Затемнение фона" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding OverlayPercentText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Grid.Column="2" Minimum="0" Maximum="0.90" TickFrequency="0.02" Value="{Binding BackgroundOverlayOpacity}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Прозрачность плашек|Меняет плотность полупрозрачных карточек HUD (#80121212 по умолчанию).">
+              <Grid ColumnDefinitions="*,52,180">
+                <TextBlock Grid.Column="0" Text="Прозрачность плашек" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding PanelOpacityPercentText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Grid.Column="2" Minimum="0.25" Maximum="0.95" TickFrequency="0.05" Value="{Binding PanelOpacity}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Прозрачность окна|Делает фон окна полупрозрачным через Acrylic/Blur. Текст остаётся чётким.">
+              <Grid ColumnDefinitions="*,52,180">
+                <TextBlock Grid.Column="0" Text="Прозрачность окна" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding WindowOpacityPercentText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Grid.Column="2" Minimum="0.35" Maximum="1.0" TickFrequency="0.05" Value="{Binding WindowBackgroundOpacity}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Контраст рамок|Усиливает или смягчает яркость границ в 1px и оттенок подписей.">
+              <Grid ColumnDefinitions="*,52,180">
+                <TextBlock Grid.Column="0" Text="Контраст рамок" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding SurfaceContrastPercentText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Grid.Column="2" Minimum="0" Maximum="1" TickFrequency="0.05" Value="{Binding SurfaceContrast}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Скругление углов|Плавно меняет геометрию карточек и кнопок (0–16 px).">
+              <Grid ColumnDefinitions="*,52,180">
+                <TextBlock Grid.Column="0" Text="Скругление углов" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding CornerRadiusDisplayText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Grid.Column="2" Minimum="0" Maximum="16" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding CornerRadiusValue}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <TextBlock Text="Фоновый арт" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,16,0,6" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Изображение фона|Заменяет встроенный арт TruthBullet на любой PNG, JPG или WEBP. Выбор сохраняется в config.json.">
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="Текущий фон" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="mono" Text="{Binding BackgroundFileDisplay}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="btn-secondary" Command="{Binding BrowseBackgroundImageCommand}" Content="Выбрать..." Margin="10,0,6,0" />
+                <Button Grid.Column="2" Classes="btn-ghost" Command="{Binding ClearBackgroundImageCommand}" IsEnabled="{Binding HasBackgroundPath}" Content="Сбросить" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== TAB 1: ЗВУК ========== -->
+          <StackPanel IsVisible="{Binding IsSoundSection}" Spacing="2">
+            <TextBlock Text="Аудио интерфейса" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,0,0,6" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Звук нажатия кнопок|Короткий тактильный отклик при нажатии кнопок лаунчера (Windows и macOS).">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Звук нажатия кнопок" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,120,Auto" VerticalAlignment="Center">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleUiSoundsCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding UiSoundsEnabledText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !UiSoundsEnabled}" />
+                      <Border Classes="step-dash" Classes.active="{Binding UiSoundsEnabled}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleUiSoundsCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" IsEnabled="{Binding UiSoundsEnabled}" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Громкость отклика|Уровень громкости встроенного WAV-звука по кривой восприятия.">
+              <Grid ColumnDefinitions="*,52,180">
+                <TextBlock Grid.Column="0" Text="Громкость отклика" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding UiSoundVolumePercentText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Grid.Column="2" Minimum="0" Maximum="1" TickFrequency="0.05" Value="{Binding UiSoundVolume}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" IsEnabled="{Binding UiSoundsEnabled}" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Проверка звука|Прослушать текущую громкость нажатия прямо сейчас.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Проверка звука" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="btn-secondary" Content="Прослушать" behaviors:ButtonSound.PlayClick="False" Command="{Binding TestClickSoundCommand}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== TAB 2: ГРАФИКА И FPS ========== -->
+          <StackPanel IsVisible="{Binding IsGraphicsSection}" Spacing="2">
+            <TextBlock Text="Оптимизация и экран" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,0,0,6" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Оптимизация FPS (Многопоточность)|Включает gmod_mcore_test, cl_threaded_bone_setup и многопоточные частицы в truthbullet.cfg — сильно ускоряет GMod в людных лобби.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Оптимизация FPS (Многопоточность)" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleMulticoreOptimizationCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding MulticoreOptimizationText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !MulticoreOptimization}" />
+                      <Border Classes="step-dash" Classes.active="{Binding MulticoreOptimization}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleMulticoreOptimizationCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Применять конфиг GMod|При запуске записывает настройки графики, FPS и управления в garrysmod/cfg/truthbullet.cfg и подключает через +exec.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Применять конфиг truthbullet.cfg" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleApplyGameConfigCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding ApplyGameConfigText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !ApplyGameConfig}" />
+                      <Border Classes="step-dash" Classes.active="{Binding ApplyGameConfig}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleApplyGameConfigCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Вертикальная синхронизация (VSync)|Синхронизирует кадры с частотой монитора (mat_vsync) и полностью убирает разрывы картинки при движении камеры.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Вертикальная синхронизация (VSync)" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleVSyncCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding VSyncText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !VSync}" />
+                      <Border Classes="step-dash" Classes.active="{Binding VSync}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleVSyncCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Режим экрана|«Не менять» сохраняет режим самого Garry's Mod. Остальные варианты передают флаги -fullscreen, -windowed -noborder или -windowed.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Режим экрана" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleWindowModeCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding WindowModeText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsWindowMode0}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsWindowMode1}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsWindowMode2}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsWindowMode3}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleWindowModeCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Частота кадров (fps_max)|Ограничивает максимальный FPS для стабильного времени кадра.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Частота кадров" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleFpsLimitCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding FpsLimitText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Width="12" Classes.active="{Binding IsFps0}" />
+                      <Border Classes="step-dash" Width="12" Classes.active="{Binding IsFps1}" />
+                      <Border Classes="step-dash" Width="12" Classes.active="{Binding IsFps2}" />
+                      <Border Classes="step-dash" Width="12" Classes.active="{Binding IsFps3}" />
+                      <Border Classes="step-dash" Width="12" Classes.active="{Binding IsFps4}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleFpsLimitCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Размытие движения|Управляет mat_motion_blur_enabled.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Размытие движения" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleMotionBlurCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding MotionBlurText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !MotionBlur}" />
+                      <Border Classes="step-dash" Classes.active="{Binding MotionBlur}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleMotionBlurCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <TextBlock Text="Изображение · Расширенные" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,16,0,6" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Качество текстур (mat_picmip)|Регулирует детализацию поверхностей и материалов.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Качество текстур" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleTextureQualityCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding TextureQualityText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsTex0}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsTex1}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsTex2}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsTex3}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleTextureQualityCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Качество фильтрации текстур|Определяет режим обработки краёв текстур (mat_forceaniso).">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Фильтрация текстур" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleFilteringCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding FilteringText}" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Width="11" Classes.active="{Binding IsFilt0}" />
+                      <Border Classes="step-dash" Width="11" Classes.active="{Binding IsFilt1}" />
+                      <Border Classes="step-dash" Width="11" Classes.active="{Binding IsFilt2}" />
+                      <Border Classes="step-dash" Width="11" Classes.active="{Binding IsFilt3}" />
+                      <Border Classes="step-dash" Width="11" Classes.active="{Binding IsFilt4}" />
+                      <Border Classes="step-dash" Width="11" Classes.active="{Binding IsFilt5}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleFilteringCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Сглаживание (mat_antialias)|Убирает «лесенки» по краям. Для максимального FPS рекомендуется «Выключено».">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Сглаживание" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleAntialiasingCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding AntialiasingText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsMsaa0}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsMsaa1}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsMsaa2}" />
+                      <Border Classes="step-dash" Width="13" Classes.active="{Binding IsMsaa3}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleAntialiasingCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Качество моделей (r_rootlod)|Детализация 3D-моделей персонажей и окружения.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Качество моделей" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleModelQualityCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding ModelQualityText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding IsModel0}" />
+                      <Border Classes="step-dash" Classes.active="{Binding IsModel1}" />
+                      <Border Classes="step-dash" Classes.active="{Binding IsModel2}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleModelQualityCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Качество теней|Переключает r_shadowrendertotexture.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Качество теней" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleShadowQualityCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding ShadowQualityText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding IsShadow0}" />
+                      <Border Classes="step-dash" Classes.active="{Binding IsShadow1}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleShadowQualityCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Шейдеры|Управляет отражениями и рельефом поверхностей (mat_specular и mat_bumpmap).">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Шейдеры" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleShaderQualityCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding ShaderQualityText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding IsShader0}" />
+                      <Border Classes="step-dash" Classes.active="{Binding IsShader1}" />
+                      <Border Classes="step-dash" Classes.active="{Binding IsShader2}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleShaderQualityCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Отражения в воде|Переключает r_waterforceexpensive.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Отражения в воде" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding CycleWaterReflectionsCommand}" CommandParameter="-1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding WaterReflectionsText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding IsWater0}" />
+                      <Border Classes="step-dash" Classes.active="{Binding IsWater1}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding CycleWaterReflectionsCommand}" CommandParameter="1">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== TAB 3: УПРАВЛЕНИЕ ========== -->
+          <StackPanel IsVisible="{Binding IsControlsSection}" Spacing="2">
+            <TextBlock Text="Мышь" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,0,0,6" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Чувствительность мыши|Консольная переменная sensitivity в Garry's Mod.">
+              <Grid ColumnDefinitions="*,52,180">
+                <TextBlock Grid.Column="0" Text="Чувствительность мыши" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding MouseSensitivityText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Grid.Column="2" Minimum="0.2" Maximum="10.0" TickFrequency="0.05" Value="{Binding MouseSensitivity}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Инверсия мыши|Меняет направление вертикального обзора (m_pitch).">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Инверсия мыши" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleInvertMouseCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding InvertMouseText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !InvertMouse}" />
+                      <Border Classes="step-dash" Classes.active="{Binding InvertMouse}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleInvertMouseCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Фильтр мыши|Сглаживание движений мыши между кадрами (m_filter).">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Фильтр мыши" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleMouseFilterCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding MouseFilterText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !MouseFilter}" />
+                      <Border Classes="step-dash" Classes.active="{Binding MouseFilter}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleMouseFilterCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Прямое управление (m_rawinput)|Обходит ускорение и масштабирование мыши Windows.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Прямое управление" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleRawMouseInputCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding RawMouseInputText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !RawMouseInput}" />
+                      <Border Classes="step-dash" Classes.active="{Binding RawMouseInput}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleRawMouseInputCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Ускорение мыши (m_customaccel)|Увеличивает скорость поворота при резком движении.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Ускорение мыши" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleMouseAccelerationCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding MouseAccelerationText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !MouseAcceleration}" />
+                      <Border Classes="step-dash" Classes.active="{Binding MouseAcceleration}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleMouseAccelerationCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <TextBlock Text="Клавиатура · Передвижение" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,16,0,6" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Вперёд|Кликните и нажмите нужную клавишу. Esc — отмена, R — удалить привязку.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="forward">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Вперёд" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindForwardDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Назад|Кликните и нажмите нужную клавишу. Esc — отмена, R — удалить привязку.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="back">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Назад" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindBackDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Влево|Кликните и нажмите нужную клавишу. Esc — отмена, R — удалить привязку.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="left">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Влево" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindLeftDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Вправо|Кликните и нажмите нужную клавишу. Esc — отмена, R — удалить привязку.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="right">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Вправо" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindRightDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Прыжок|Кликните и нажмите нужную клавишу. Esc — отмена, R — удалить привязку.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="jump">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Прыжок" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindJumpDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Присесть|Кликните и нажмите нужную клавишу. Esc — отмена, R — удалить привязку.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="duck">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Присесть" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindDuckDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Использовать|Взаимодействие с предметами, дверями и персонажами.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="use">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Использовать" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindUseDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered" Tag="Голосовой чат|Удерживайте для разговора в микрофон.">
+              <Button Classes="server-select" Command="{Binding StartBindCaptureCommand}" CommandParameter="voice">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Голосовой чат" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" /><TextBlock Grid.Column="1" Classes="mono" Text="{Binding BindVoiceDisplay}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" /></Grid>
+              </Button>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== TAB 4: СИСТЕМА И ПУТИ ========== -->
+          <StackPanel IsVisible="{Binding IsSystemSection}" Spacing="6">
+            <TextBlock Text="Путь к Garry's Mod" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,0,0,4" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Папка Garry's Mod|Корневая директория игры с подпапкой garrysmod.">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBox Grid.Column="0" Classes="input" Text="{Binding GModPath}" Watermark="Например: C:\Program Files (x86)\Steam\steamapps\common\GarrysMod" Margin="0,0,8,0" />
+                  <Button Grid.Column="1" Classes="btn-secondary" Command="{Binding BrowseGModPathCommand}" Content="Обзор..." Margin="0,0,6,0" />
+                  <Button Grid.Column="2" Classes="btn-ghost" Command="{Binding AutoDetectGModPathCommand}" Content="Автопоиск" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Classes="status-dot" Classes.success="{Binding IsPathValid}" Classes.warning="{Binding !IsPathValid}" />
+                  <TextBlock Text="{Binding PathValidationText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="Запуск Steam" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,16,0,4" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Параметры запуска|-condebug включает запись console.log, +clientport 27006 снижает риск ошибок входа.">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Text="Дополнительные аргументы" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="btn-ghost" Command="{Binding ResetLaunchArgumentsCommand}" Content="По умолчанию" Padding="10,4" />
+                </Grid>
+                <TextBox Classes="input" Text="{Binding LaunchArguments}" FontFamily="{DynamicResource MonoFontFamily}" Watermark="+clientport 27006 -novid -condebug" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="Discord Rich Presence" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,16,0,4" />
+            <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Discord Rich Presence|Транслирует в профиль Discord статус: в лаунчере, в лобби (с картой/сервером) или в катке, плюс таймер игры.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Трансляция статуса в Discord" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleDiscordRpcCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding DiscordRpcEnabledText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !DiscordRpcEnabled}" />
+                      <Border Classes="step-dash" Classes.active="{Binding DiscordRpcEnabled}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleDiscordRpcCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Discord Application ID|Создайте приложение на портале Discord Developer и вставьте его Application ID (только цифры), чтобы отображались название и иконка.">
+              <StackPanel Spacing="6">
+                <TextBlock Grid.Column="0" Text="Discord Application ID" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0" Classes="input" Text="{Binding DiscordAppId}" FontFamily="{DynamicResource MonoFontFamily}" Watermark="Например: 1234567890123456789" Margin="0,0,8,0" />
+                  <Button Grid.Column="1" Classes="btn-secondary" Command="{Binding OpenDiscordDevPortalCommand}" Content="Портал Discord" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Ключ иконки (Asset)|Имя загруженной иконки в разделе Rich Presence → Art Assets вашего приложения Discord.">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Ключ иконки (Asset)" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBox Classes="input" Text="{Binding DiscordLargeImageKey}" FontFamily="{DynamicResource MonoFontFamily}" Watermark="truthbullet" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Classes="status-dot" Classes.success="{Binding DiscordRpcEnabled}" Classes.warning="{Binding !DiscordRpcEnabled}" />
+                  <TextBlock Classes="mono" Text="{Binding DiscordStatusText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Файл конфигурации|Путь к config.json с серверами, стилем, звуком и настройками GMod.">
+              <StackPanel Spacing="5">
+                <TextBlock Classes="micro-label" Text="CONFIG.JSON" />
+                <TextBox Classes="input" Text="{Binding ConfigFilePath}" IsReadOnly="True" FontFamily="{DynamicResource MonoFontFamily}" FontSize="11" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- 1px Vertical Divider -->
+      <Rectangle Grid.Column="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,4" />
+
+      <!-- RIGHT: Live Description & Context Preview -->
+      <StackPanel Grid.Column="2" Spacing="12" Margin="24,0,4,0">
+        <TextBlock Text="{Binding ActiveDescriptionTitle}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+        <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" />
+        <TextBlock Text="{Binding ActiveDescriptionBody}" FontSize="13" LineHeight="21" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+
+        <Border Classes="panel" IsVisible="{Binding IsGraphicsSection}" Padding="12" Margin="0,6,0,0">
+          <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="micro-label" Text="GARRYSMOD/CFG/TRUTHBULLET.CFG" />
+              <TextBlock Classes="mono" Text="{Binding ConfigPreviewText}" FontSize="10.5" LineHeight="16" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+
+        <Border Classes="panel" IsVisible="{Binding IsAppearanceSection}" Padding="14" Margin="0,6,0,0">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="micro-label" Text="ПРЕДПРОСМОТР СТИЛЯ" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="badge-accent"><TextBlock Classes="mono" Text="{Binding AccentColorHex}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" /></Border>
+              <Border Classes="badge-mono"><TextBlock Classes="mono" Text="{Binding PanelOpacityPercentText, StringFormat='Плашки {0}'}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" /></Border>
+              <Border Classes="badge-mono"><TextBlock Classes="mono" Text="{Binding CornerRadiusDisplayText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" /></Border>
+            </StackPanel>
+            <Border Height="34" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource AccentBrush}">
+              <TextBlock Text="Кнопка «Играть»" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+    </Grid>
+
+    <!-- ================================================================ -->
+    <!-- BOTTOM KEYCAP HINT BAR                                           -->
+    <!-- ================================================================ -->
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="18" Margin="4,14,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+        <Border Classes="keycap"><TextBlock Classes="mono" Text="Q" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" /></Border>
+        <Border Classes="keycap"><TextBlock Classes="mono" Text="E" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" /></Border>
+        <TextBlock Text="Сменить раздел" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="3,0,0,0" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+        <Border Classes="keycap"><TextBlock Classes="mono" Text="R" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" /></Border>
+        <TextBlock Text="Сбросить раздел / снять бинд" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="3,0,0,0" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+        <Border Classes="keycap"><TextBlock Classes="mono" Text="Esc" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" /></Border>
+        <TextBlock Text="Сохранить и закрыть" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="3,0,0,0" />
+      </StackPanel>
+    </StackPanel>
+
+  </Grid>
+</UserControl>

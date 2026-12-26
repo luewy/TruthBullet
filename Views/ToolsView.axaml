@@ -1,0 +1,283 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TruthBullet.ViewModels"
+             xmlns:models="using:TruthBullet.Models"
+             x:Class="TruthBullet.Views.ToolsView"
+             x:DataType="vm:ToolsViewModel">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="12" Margin="0,0,4,4">
+
+      <!-- Header -->
+      <StackPanel Spacing="2">
+        <TextBlock Classes="micro-label" Text="ОБСЛУЖИВАНИЕ" />
+        <TextBlock Classes="page-title" Text="Инструменты" />
+        <TextBlock Classes="muted" Text="Коллекция Мастерской Steam, встроенное Esc-меню GMod, очистка кеша и папка игры" />
+      </StackPanel>
+
+      <!-- Steam Workshop Collection Panel -->
+      <Border Classes="panel" Padding="16">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="4">
+              <TextBlock Classes="section-title" Text="Коллекция Мастерской Steam" />
+              <TextBlock Classes="muted"
+                         Text="Проверка наличия аддонов вашей коллекции на диске, быстрая подписка в Steam и опциональная автоподгрузка недостающих аддонов при старте Garry's Mod."
+                         TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Border Grid.Column="1"
+                    Classes="badge-mono"
+                    IsVisible="{Binding HasWorkshopCollection}"
+                    VerticalAlignment="Top"
+                    Margin="14,0,0,0"
+                    Padding="10,5">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="mono" Text="АДДОНЫ:" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="mono"
+                           Text="{Binding WorkshopInstalledText}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <TextBox Text="{Binding WorkshopCollectionInput}"
+                   Watermark="Ссылка или ID коллекции Steam Workshop..."
+                   FontSize="12.5"
+                   Padding="10,8" />
+
+          <WrapPanel Orientation="Horizontal">
+            <Button Classes="btn-primary"
+                    Command="{Binding LoadWorkshopCollectionCommand}"
+                    Content="Загрузить коллекцию"
+                    Margin="0,0,8,6" />
+            <Button Classes="btn-secondary"
+                    Command="{Binding OpenWorkshopInSteamCommand}"
+                    Content="Открыть в Steam"
+                    Margin="0,0,8,6" />
+            <Button Classes="btn-ghost"
+                    Command="{Binding OpenWorkshopInBrowserCommand}"
+                    Content="В браузере"
+                    Margin="0,0,8,6" />
+            <Button Classes="btn-ghost"
+                    Command="{Binding RescanWorkshopLocalCommand}"
+                    IsVisible="{Binding HasWorkshopCollection}"
+                    Content="Проверить локально"
+                    Margin="0,0,0,6" />
+          </WrapPanel>
+
+          <Border Background="{DynamicResource SurfaceInputBrush}"
+                  BorderBrush="{DynamicResource BorderSubtleBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource ControlCornerRadius}"
+                  Padding="12,10">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding WorkshopCollectionTitle}"
+                         FontSize="12.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding WorkshopSummaryText}"
+                         FontSize="12"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         TextWrapping="Wrap" />
+              <ProgressBar Classes="capacity-bar low"
+                           IsVisible="{Binding HasWorkshopCollection}"
+                           Value="{Binding WorkshopInstallPercent}"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+          </Border>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="Автоподгрузка недостающих аддонов при старте GMod (steamworks)"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center"
+                       Margin="0,0,12,0" />
+            <Button Grid.Column="1"
+                    Classes="btn-secondary"
+                    Command="{Binding ToggleAutoMountWorkshopCommand}"
+                    Padding="12,6">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Ellipse Classes="status-dot"
+                         Classes.success="{Binding AutoMountWorkshop}"
+                         Classes.warning="{Binding !AutoMountWorkshop}" />
+                <TextBlock Classes="mono"
+                           Text="{Binding AutoMountStatusText}"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Grid>
+
+          <Border IsVisible="{Binding HasWorkshopAddons}"
+                  Background="{DynamicResource SurfaceInputBrush}"
+                  BorderBrush="{DynamicResource BorderSubtleBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource ControlCornerRadius}"
+                  Padding="8,6">
+            <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding WorkshopAddons}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="models:WorkshopAddonItem">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,4,8,4">
+                      <Ellipse Grid.Column="0"
+                               Classes="status-dot"
+                               Classes.success="{Binding IsInstalled}"
+                               Classes.warning="{Binding !IsInstalled}"
+                               Margin="0,0,8,0"
+                               VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding Title}"
+                                 FontSize="12"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,10,0" />
+                      <TextBlock Grid.Column="2"
+                                 Classes="mono"
+                                 Text="{Binding FileSizeDisplay}"
+                                 FontSize="10.5"
+                                 Foreground="{DynamicResource TextMutedBrush}"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,10,0" />
+                      <TextBlock Grid.Column="3"
+                                 Classes="mono"
+                                 Text="{Binding StatusText}"
+                                 FontSize="10.5"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Built-in In-Game Esc Menu Installer -->
+      <Border Classes="panel" Padding="16">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="4">
+              <TextBlock Classes="section-title" Text="Встроенное Esc-меню для Garry's Mod" />
+              <TextBlock Classes="muted"
+                         Text="Устанавливает кастомное меню паузы и split-screen настроек (мышь, бинды, звук, графика, VSync) прямо в garrysmod/lua/menu/. Так как сервер Shinri Trial перехватывает обычный Esc своим меню (Звук / Интерфейс / Привязка клавиш), в игре нажимайте Shift + Esc или F9, чтобы открыть меню графики и управления TruthBullet. Оригинальный menu.lua сохраняется в бэкап."
+                         TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Border Grid.Column="1" Classes="badge-mono" VerticalAlignment="Top" Margin="14,0,0,0" Padding="10,5">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Ellipse Classes="status-dot"
+                         Classes.success="{Binding IsEscMenuInstalled}"
+                         Classes.warning="{Binding !IsEscMenuInstalled}" />
+                <TextBlock Classes="mono"
+                           Text="{Binding EscMenuStatusText}"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="btn-primary"
+                    Command="{Binding InstallEscMenuCommand}"
+                    Content="Установить / Обновить" />
+            <Button Classes="btn-secondary"
+                    Command="{Binding UninstallEscMenuCommand}"
+                    Content="Вернуть стандартное" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Cache Cleanup Panel -->
+      <Border Classes="panel" Padding="16">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="4">
+              <TextBlock Classes="section-title" Text="Очистка кеша загрузок" />
+              <TextBlock Classes="muted"
+                         Text="Безопасно удаляет содержимое garrysmod/download и garrysmod/cache. Помогает при Т-позах и ошибках скачивания."
+                         TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Border Grid.Column="1" Classes="badge-mono" VerticalAlignment="Top" Margin="14,0,0,0" Padding="10,5">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="mono" Text="КЕШ:" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="mono"
+                           Text="{Binding CacheSizeText}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Border Background="{DynamicResource SurfaceInputBrush}"
+                  BorderBrush="{DynamicResource BorderSubtleBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource ControlCornerRadius}"
+                  Padding="12,10">
+            <TextBlock Text="{Binding LastCleanSummary}"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextWrapping="Wrap" />
+          </Border>
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="btn-primary"
+                    Command="{Binding ClearCacheCommand}"
+                    Content="Очистить кеш" />
+            <Button Classes="btn-secondary"
+                    Command="{Binding RefreshCacheSizeCommand}"
+                    Content="Пересчитать размер" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Game Folder Panel -->
+      <Border Classes="panel" Padding="16">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,16,0">
+            <TextBlock Classes="section-title" Text="Папка Garry's Mod" />
+            <Border Background="{DynamicResource SurfaceInputBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource ControlCornerRadius}"
+                    Padding="10,7">
+              <TextBlock Classes="mono"
+                         Text="{Binding GModPathDisplay}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         TextWrapping="Wrap" />
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+              <Ellipse Classes="status-dot"
+                       Classes.success="{Binding IsGModPathValid}"
+                       Classes.warning="{Binding !IsGModPathValid}" />
+              <TextBlock Classes="subtle"
+                         Text="Прямой доступ к корневой директории игры и папке garrysmod/addons" />
+            </StackPanel>
+          </StackPanel>
+
+          <Button Grid.Column="1"
+                  Classes="btn-secondary"
+                  Command="{Binding OpenGModFolderCommand}"
+                  Content="Открыть папку"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
