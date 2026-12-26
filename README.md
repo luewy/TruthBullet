@@ -41,7 +41,7 @@
 
 
 ## Скачать
-Готовая сборка (Windows x64) — в разделе **[Releases](../../releases)**.
+Готовая сборка (Windows x64) — в разделе **[Releases](../../releases)**
 
 ## Лицензия
 [MIT](LICENSE)
