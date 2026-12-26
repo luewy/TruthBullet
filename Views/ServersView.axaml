@@ -8,16 +8,16 @@
   <Grid RowDefinitions="Auto,Auto,*,Auto">
 
     <!-- Header -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
       <StackPanel Grid.Column="0" Spacing="3">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBlock Classes="micro-label" Text="SHINRI TRIAL" VerticalAlignment="Center" />
-          <Border Classes="badge-accent" Padding="6,1">
+          <Border Classes="badge-mono">
             <TextBlock Classes="mono"
                        Text="{Binding ServerSourceLabel}"
-                       FontSize="9.5"
+                       FontSize="10"
                        FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
           </Border>
         </StackPanel>
         <TextBlock Classes="page-title" Text="Главная / Серверы" />
@@ -55,115 +55,100 @@
       <TextBlock Grid.Column="1"
                  Classes="mono"
                  Text="Онлайн ↓"
-                 FontSize="10.5"
+                 FontSize="11"
                  Foreground="{DynamicResource TextMutedBrush}"
                  VerticalAlignment="Center" />
     </Grid>
 
-    <!-- Server List -->
+    <!-- Server List (flat high-density rows, zero nested box clutter) -->
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
-      <StackPanel Spacing="8" Margin="0,0,4,0">
+      <StackPanel Spacing="6" Margin="0,0,4,0">
         <ItemsControl ItemsSource="{Binding Servers}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="models:ServerEntry">
-              <Border Classes="server-row" Margin="0,0,0,8">
-                <Grid ColumnDefinitions="*,Auto">
+              <Border Classes="server-row"
+                      Classes.selected="{Binding IsSelected}"
+                      Margin="0,0,0,6">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
 
+                  <!-- Left: status dot + server name + clean mono metadata -->
                   <Button Grid.Column="0"
                           Classes="server-select"
-                          Margin="0,0,12,0"
+                          Margin="0,0,14,0"
                           Command="{Binding $parent[UserControl].((vm:ServersViewModel)DataContext).SelectServerCommand}"
                           CommandParameter="{Binding}">
-                    <StackPanel Spacing="5">
+                    <StackPanel Spacing="3">
                       <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Border Width="3" Height="14" CornerRadius="1"
-                                Background="{DynamicResource AccentBrush}"
-                                VerticalAlignment="Center" />
+                        <Ellipse Classes="status-dot"
+                                 Classes.success="{Binding IsResponding}" />
                         <TextBlock Text="{Binding Name}"
                                    FontSize="14"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <Border Classes="badge-accent" Padding="6,1">
-                          <TextBlock Classes="mono"
-                                     Text="{Binding Category}"
-                                     FontSize="10"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                        <Border Classes="badge-online"
-                                Classes.medium="{Binding IsMediumLoad}"
-                                Classes.high="{Binding IsHighLoad}"
-                                IsVisible="{Binding HasOnlineInfo}">
-                          <TextBlock Classes="online-text"
-                                     Classes.medium="{Binding IsMediumLoad}"
-                                     Classes.high="{Binding IsHighLoad}"
-                                     Text="{Binding OnlineDisplay}"
-                                     FontSize="10.5"
-                                     FontWeight="SemiBold" />
-                        </Border>
-                        <Border Classes="badge-mono" IsVisible="{Binding HasPing}">
-                          <TextBlock Classes="mono"
-                                     Text="{Binding PingDisplay}"
-                                     FontSize="10"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                      </StackPanel>
-
-                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="11,0,0,0">
-                        <Border Classes="badge-mono">
-                          <TextBlock Classes="mono"
-                                     Text="{Binding Address}"
-                                     FontSize="11"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                        <Border Classes="badge-mono" IsVisible="{Binding HasMap}">
-                          <TextBlock Classes="mono"
-                                     Text="{Binding Map}"
-                                     FontSize="11"
-                                     Foreground="{DynamicResource TextMutedBrush}" />
-                        </Border>
-                      </StackPanel>
-
-                      <!-- Server Occupancy Meter -->
-                      <Grid ColumnDefinitions="*,Auto"
-                            IsVisible="{Binding HasOnlineInfo}"
-                            Margin="11,2,0,0"
-                            MaxWidth="280"
-                            HorizontalAlignment="Left">
-                        <ProgressBar Grid.Column="0"
-                                     Classes="capacity-bar"
-                                     Classes.low="{Binding IsLowLoad}"
-                                     Classes.medium="{Binding IsMediumLoad}"
-                                     Classes.high="{Binding IsHighLoad}"
-                                     Value="{Binding FillPercent}"
-                                     MinWidth="150"
-                                     VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1"
-                                   Classes="online-text"
-                                   Classes.medium="{Binding IsMediumLoad}"
-                                   Classes.high="{Binding IsHighLoad}"
-                                   Text="{Binding FillPercentDisplay}"
-                                   FontSize="10"
-                                   FontWeight="SemiBold"
-                                   Margin="8,0,0,0"
+                        <TextBlock Text="{Binding Category}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
                                    VerticalAlignment="Center" />
-                      </Grid>
+                      </StackPanel>
 
-                      <TextBlock Classes="muted"
-                                 Text="{Binding Description}"
-                                 TextWrapping="Wrap"
-                                 MaxLines="1"
-                                 TextTrimming="CharacterEllipsis"
-                                 Margin="11,0,0,0"
-                                 IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <StackPanel Orientation="Horizontal" Spacing="6" Margin="14,0,0,0">
+                        <TextBlock Classes="mono"
+                                   Text="{Binding Address}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Classes="mono"
+                                   Text="·"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   IsVisible="{Binding HasMap}" />
+                        <TextBlock Classes="mono"
+                                   Text="{Binding Map}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   IsVisible="{Binding HasMap}"
+                                   TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
                     </StackPanel>
                   </Button>
 
-                  <StackPanel Grid.Column="1"
+                  <!-- Telemetry: Ping (tabular JetBrains Mono) -->
+                  <TextBlock Grid.Column="1"
+                             Classes="mono"
+                             Text="{Binding PingDisplay}"
+                             FontSize="12"
+                             Width="54"
+                             TextAlignment="Right"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             VerticalAlignment="Center"
+                             Margin="0,0,14,0" />
+
+                  <!-- Telemetry: Online + slim occupancy bar -->
+                  <StackPanel Grid.Column="2"
+                              Width="76"
+                              Spacing="4"
+                              VerticalAlignment="Center"
+                              Margin="0,0,16,0">
+                    <TextBlock Classes="online-text"
+                               Classes.medium="{Binding IsMediumLoad}"
+                               Classes.high="{Binding IsHighLoad}"
+                               Text="{Binding OnlineDisplay}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Right" />
+                    <ProgressBar Classes="capacity-bar"
+                                 Classes.low="{Binding IsLowLoad}"
+                                 Classes.medium="{Binding IsMediumLoad}"
+                                 Classes.high="{Binding IsHighLoad}"
+                                 Value="{Binding FillPercent}" />
+                  </StackPanel>
+
+                  <!-- Actions -->
+                  <StackPanel Grid.Column="3"
                               Orientation="Horizontal"
                               Spacing="6"
                               VerticalAlignment="Center">
                     <Button Classes="btn-secondary"
-                            Content="Копировать IP"
+                            Content="Копировать"
                             Padding="10,6"
                             Command="{Binding $parent[UserControl].((vm:ServersViewModel)DataContext).CopyIpCommand}"
                             CommandParameter="{Binding}" />
@@ -201,7 +186,7 @@
                        Text="{Binding LastFoundIp}"
                        FontSize="11"
                        FontWeight="SemiBold"
-                       Foreground="{DynamicResource AccentBrush}" />
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
           </Border>
         </StackPanel>
 
@@ -211,7 +196,7 @@
                      TextWrapping="Wrap" />
           <TextBlock Classes="mono"
                      Text="{Binding LaunchArgsSummary, StringFormat='Аргументы: {0}'}"
-                     FontSize="10.5"
+                     FontSize="11"
                      Foreground="{DynamicResource TextMutedBrush}"
                      TextTrimming="CharacterEllipsis" />
         </StackPanel>

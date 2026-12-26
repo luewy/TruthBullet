@@ -21,6 +21,7 @@ public class ConfigService : IConfigService
     };
 
     private readonly IGModFileService _fileService;
+    private readonly object _saveLock = new();
 
     public ConfigService(IGModFileService fileService)
     {
@@ -160,24 +161,27 @@ public class ConfigService : IConfigService
 
     public OperationResult Save(LauncherConfig config)
     {
-        try
+        lock (_saveLock)
         {
-            var directory = Path.GetDirectoryName(ConfigFilePath);
-            if (!string.IsNullOrWhiteSpace(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
+                var directory = Path.GetDirectoryName(ConfigFilePath);
+                if (!string.IsNullOrWhiteSpace(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                var json = JsonSerializer.Serialize(config, JsonOptions);
+                var tempPath = ConfigFilePath + ".tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, ConfigFilePath, overwrite: true);
+
+                return new OperationResult(true, "Настройки сохранены в config.json.", StatusSeverity.Success);
             }
-
-            var json = JsonSerializer.Serialize(config, JsonOptions);
-            var tempPath = ConfigFilePath + ".tmp";
-            File.WriteAllText(tempPath, json);
-            File.Move(tempPath, ConfigFilePath, overwrite: true);
-
-            return new OperationResult(true, "Настройки сохранены в config.json.", StatusSeverity.Success);
-        }
-        catch (Exception ex)
-        {
-            return new OperationResult(false, $"Ошибка сохранения config.json: {ex.Message}", StatusSeverity.Error);
+            catch (Exception ex)
+            {
+                return new OperationResult(false, $"Ошибка сохранения config.json: {ex.Message}", StatusSeverity.Error);
+            }
         }
     }
 

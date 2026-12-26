@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TruthBullet.Models;
 
-public class ServerEntry
+public partial class ServerEntry : ObservableObject
 {
     public string Name { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
@@ -11,6 +12,10 @@ public class ServerEntry
     public string Map { get; set; } = string.Empty;
     public int PlayersOnline { get; set; }
     public int MaxPlayers { get; set; }
+
+    [ObservableProperty]
+    [property: JsonIgnore]
+    private bool _isSelected;
 
     [JsonIgnore]
     public int? PingMs { get; set; }

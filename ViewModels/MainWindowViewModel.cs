@@ -19,6 +19,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private string? _loadedBackgroundPath;
     private bool _isInitializing = true;
     private bool _hasPendingConfigSave;
+    private readonly object _autoSaveLock = new();
     private CancellationTokenSource? _autoSaveCts;
 
     [ObservableProperty]
@@ -130,6 +131,7 @@ public partial class MainWindowViewModel : ViewModelBase
             OnGameSettingsChanged,
             OnDiscordSettingsChanged,
             OnDirectConnectChanged,
+            OnSystemPathsChanged,
             CloseOverlays);
 
         _config = configService.LoadOrCreate(out var warningMessage);
@@ -188,13 +190,19 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void FlushPendingConfigSave()
     {
-        _autoSaveCts?.Cancel();
-        _autoSaveCts?.Dispose();
-        _autoSaveCts = null;
-
-        if (_hasPendingConfigSave)
+        bool shouldSave;
+        lock (_autoSaveLock)
         {
+            _autoSaveCts?.Cancel();
+            _autoSaveCts?.Dispose();
+            _autoSaveCts = null;
+
+            shouldSave = _hasPendingConfigSave;
             _hasPendingConfigSave = false;
+        }
+
+        if (shouldSave)
+        {
             _configService.Save(_config);
         }
     }
@@ -280,6 +288,20 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OpenGitHub()
+    {
+        var result = _steamLauncherService.OpenUrlInBrowser("https://github.com/luewy/TruthBullet");
+        SetStatus(result.Message, result.Severity);
+    }
+
+    [RelayCommand]
+    private void OpenShinriSite()
+    {
+        var result = _steamLauncherService.OpenUrlInBrowser("https://shinri-trial.ru/");
+        SetStatus(result.Message, result.Severity);
+    }
+
+    [RelayCommand]
     private void RefreshConsoleLogQuick()
     {
         ServersPage.RefreshConsoleLogCommand.Execute(null);
@@ -328,6 +350,35 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _config.GameSettings = gameSettings;
         ServersPage.UpdateGameSettings(gameSettings);
+
+        if (!gameSettings.ApplyGameConfig && _fileService.IsValidGModPath(_config.GModPath))
+        {
+            var gmodPath = _config.GModPath;
+            _ = Task.Run(() => _fileService.SyncAutoExecConfig(gmodPath, enabled: false));
+        }
+
+        ScheduleAutoSave();
+    }
+
+    private void OnSystemPathsChanged(string gmodPath, string launchArgs)
+    {
+        _config.GModPath = (gmodPath ?? string.Empty).Trim();
+        _config.LaunchArguments = (launchArgs ?? string.Empty).Trim();
+
+        IsGModReady = _fileService.IsValidGModPath(_config.GModPath);
+        GModStatusLabel = IsGModReady ? "GMod обнаружен" : "GMod не найден";
+
+        ServersPage.UpdateSystemPaths(_config.GModPath, _config.LaunchArguments);
+        ToolsPage.UpdateGModPath(_config.GModPath);
+
+        _discordPresenceService.Configure(
+            _config.DiscordRpcEnabled,
+            _config.DiscordAppId,
+            _config.DiscordLargeImageKey,
+            _config.GModPath,
+            ServersPage.Servers.Count > 0 ? ServersPage.Servers.ToList() : _config.Servers);
+
+        UpdateOnlineCounter();
         ScheduleAutoSave();
     }
 
@@ -451,21 +502,34 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void ScheduleAutoSave()
     {
-        _hasPendingConfigSave = true;
+        CancellationTokenSource cts;
+        lock (_autoSaveLock)
+        {
+            _hasPendingConfigSave = true;
 
-        _autoSaveCts?.Cancel();
-        _autoSaveCts?.Dispose();
-        var cts = new CancellationTokenSource();
-        _autoSaveCts = cts;
+            _autoSaveCts?.Cancel();
+            _autoSaveCts?.Dispose();
+            cts = new CancellationTokenSource();
+            _autoSaveCts = cts;
+        }
 
         _ = Task.Run(async () =>
         {
             try
             {
                 await Task.Delay(300, cts.Token).ConfigureAwait(false);
-                if (!cts.IsCancellationRequested && _hasPendingConfigSave)
+                bool shouldSave = false;
+                lock (_autoSaveLock)
                 {
-                    _hasPendingConfigSave = false;
+                    if (!cts.IsCancellationRequested && _hasPendingConfigSave)
+                    {
+                        _hasPendingConfigSave = false;
+                        shouldSave = true;
+                    }
+                }
+
+                if (shouldSave)
+                {
                     _configService.Save(_config);
                 }
             }

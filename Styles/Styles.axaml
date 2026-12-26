@@ -2,23 +2,98 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:behaviors="using:TruthBullet.Behaviors">
 
-  <!-- Global UI click sound for interactive Buttons (skips RepeatButton inside sliders/scrollbars) -->
+  <!-- ================================================================== -->
+  <!-- DESIGN TOKENS: Modrinth App / Linear flat dark + Truth Bullet Red  -->
+  <!-- ================================================================== -->
+  <Styles.Resources>
+    <ResourceDictionary>
+
+      <!-- Font pairing: Inter (UI) + JetBrains Mono (numbers, ping, online, paths, CFG) -->
+      <FontFamily x:Key="UiFontFamily">avares://Avalonia.Fonts.Inter/Assets#Inter</FontFamily>
+      <FontFamily x:Key="MonoFontFamily">avares://TruthBullet/Assets/Fonts#JetBrains Mono</FontFamily>
+
+      <!-- Restraint corner radii -->
+      <CornerRadius x:Key="PanelCornerRadius">8</CornerRadius>
+      <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+      <CornerRadius x:Key="HeroCornerRadius">10</CornerRadius>
+      <CornerRadius x:Key="BadgeCornerRadius">5</CornerRadius>
+      <CornerRadius x:Key="TabCornerRadius">6</CornerRadius>
+
+      <!-- Neutral dark crimson / obsidian surfaces (Danganronpa / Dark Crimson UI) -->
+      <SolidColorBrush x:Key="WindowBgBrush" Color="#080608" />
+      <LinearGradientBrush x:Key="BackdropGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#18090D" />
+        <GradientStop Offset="0.52" Color="#0D090B" />
+        <GradientStop Offset="1" Color="#070608" />
+      </LinearGradientBrush>
+      <RadialGradientBrush x:Key="BackdropAmbientGlowBrush" Center="60%,46%" GradientOrigin="60%,46%" RadiusX="46%" RadiusY="54%">
+        <GradientStop Offset="0" Color="#2AC82834" />
+        <GradientStop Offset="0.55" Color="#10C82834" />
+        <GradientStop Offset="1" Color="#00080608" />
+      </RadialGradientBrush>
+      <RadialGradientBrush x:Key="BackdropLeftGlowBrush" Center="12%,64%" GradientOrigin="12%,64%" RadiusX="48%" RadiusY="52%">
+        <GradientStop Offset="0" Color="#1CC82834" />
+        <GradientStop Offset="1" Color="#00080608" />
+      </RadialGradientBrush>
+      <SolidColorBrush x:Key="BackdropThreadBrush" Color="#34C82834" />
+      <SolidColorBrush x:Key="BackdropThreadSoftBrush" Color="#1AC82834" />
+      <SolidColorBrush x:Key="BackdropScrimBrush" Color="#080608" />
+
+      <SolidColorBrush x:Key="SurfaceHudBrush" Color="#DC141013" />
+      <SolidColorBrush x:Key="SurfaceLobbyCardBrush" Color="#E8191519" />
+      <SolidColorBrush x:Key="SurfaceCardBrush" Color="#EB141317" />
+      <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="#F21E181D" />
+      <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="#F522161A" />
+      <SolidColorBrush x:Key="SurfaceOverlayBrush" Color="#F7110E11" />
+      <SolidColorBrush x:Key="SurfaceInputBrush" Color="#F00F0C10" />
+
+      <!-- 1px hairline borders -->
+      <SolidColorBrush x:Key="BorderSubtleBrush" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="BorderStrongBrush" Color="#2DFFFFFF" />
+
+      <!-- Single Truth Bullet Crimson Accent -->
+      <SolidColorBrush x:Key="AccentBrush" Color="#C82834" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#DC3542" />
+      <SolidColorBrush x:Key="AccentPressedBrush" Color="#A31E28" />
+      <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FAF8F8" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#22C82834" />
+      <SolidColorBrush x:Key="AccentBorderBrush" Color="#78C82834" />
+      <SolidColorBrush x:Key="AccentBorderSoftBrush" Color="#6EC82834" />
+
+      <SolidColorBrush x:Key="SecondaryAccentBrush" Color="#A1A7B3" />
+      <SolidColorBrush x:Key="SecondaryAccentSoftBrush" Color="#14FFFFFF" />
+
+      <!-- Neutral slate typography hierarchy -->
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F3F4F6" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A1A7B3" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#6B7280" />
+
+      <!-- Restrained semantic status -->
+      <SolidColorBrush x:Key="SuccessBrush" Color="#22C55E" />
+      <SolidColorBrush x:Key="WarningBrush" Color="#EAB308" />
+      <SolidColorBrush x:Key="ErrorBrush" Color="#EF4444" />
+      <SolidColorBrush x:Key="WindowCloseHoverBrush" Color="#C82834" />
+
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- ================================================================== -->
+  <!-- BASE INTERACTION & SCROLL (no gamery scale bounces)                -->
+  <!-- ================================================================== -->
   <Style Selector="Button">
     <Setter Property="behaviors:ButtonSound.PlayClick" Value="True" />
-    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
-    <Setter Property="RenderTransform" Value="scale(1)" />
     <Setter Property="Transitions">
       <Transitions>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.13" Easing="CubicEaseOut" />
-        <BrushTransition Property="Background" Duration="0:0:0.15" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
-        <BrushTransition Property="Foreground" Duration="0:0:0.13" />
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.10" />
       </Transitions>
     </Setter>
   </Style>
 
-  <Style Selector="Button:pressed">
-    <Setter Property="RenderTransform" Value="scale(0.96)" />
+  <Style Selector="Button:disabled">
+    <Setter Property="Opacity" Value="0.42" />
+    <Setter Property="Cursor" Value="Arrow" />
   </Style>
 
   <Style Selector="Button.hud-close">
@@ -30,20 +105,13 @@
     <Setter Property="Transitions" Value="{x:Null}" />
   </Style>
 
-  <Style Selector="Button.overlay-backdrop:pressed">
-    <Setter Property="RenderTransform" Value="scale(1)" />
-  </Style>
-
-  <Style Selector="Button.server-select:pressed">
-    <Setter Property="RenderTransform" Value="scale(0.99)" />
-  </Style>
-
-  <!-- Global smooth mouse-wheel scrolling -->
   <Style Selector="ScrollViewer">
     <Setter Property="behaviors:SmoothScroll.IsEnabled" Value="True" />
   </Style>
 
-  <!-- Base window & typography -->
+  <!-- ================================================================== -->
+  <!-- WINDOW & TYPOGRAPHY                                                -->
+  <!-- ================================================================== -->
   <Style Selector="Window">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
@@ -55,7 +123,7 @@
     <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="1.3" />
+    <Setter Property="LetterSpacing" Value="1.1" />
     <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
   </Style>
 
@@ -66,12 +134,12 @@
   <Style Selector="TextBlock.page-title">
     <Setter Property="FontSize" Value="18" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="-0.2" />
+    <Setter Property="LetterSpacing" Value="-0.25" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style Selector="TextBlock.section-title">
-    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="FontSize" Value="14" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
@@ -86,7 +154,9 @@
     <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
   </Style>
 
-  <!-- Floating HUD Translucent Plates (#80121212 default, no heavy shadows) -->
+  <!-- ================================================================== -->
+  <!-- FLAT SURFACES & CONTAINERS                                         -->
+  <!-- ================================================================== -->
   <Style Selector="Border.hud-pill">
     <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
@@ -94,12 +164,30 @@
     <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
   </Style>
 
+  <Style Selector="Border.hud-lobby-card">
+    <Setter Property="Background" Value="{DynamicResource SurfaceLobbyCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderSoftBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.16" />
+        <BrushTransition Property="Background" Duration="0:0:0.16" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Border.hud-lobby-card:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+  </Style>
+
   <Style Selector="Border.hud-dock">
     <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
-    <Setter Property="Padding" Value="5,7" />
+    <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+    <Setter Property="Padding" Value="5" />
   </Style>
 
   <Style Selector="Border.overlay-panel">
@@ -109,9 +197,8 @@
     <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
   </Style>
 
-  <!-- Overlay click-to-dismiss backdrop -->
   <Style Selector="Button.overlay-backdrop">
-    <Setter Property="Background" Value="#88000000" />
+    <Setter Property="Background" Value="#96000000" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="0" />
@@ -120,14 +207,13 @@
   </Style>
 
   <Style Selector="Button.overlay-backdrop:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#88000000" />
+    <Setter Property="Background" Value="#96000000" />
   </Style>
 
   <Style Selector="Button.overlay-backdrop:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="#88000000" />
+    <Setter Property="Background" Value="#96000000" />
   </Style>
 
-  <!-- Inner panels for Servers / Tools / Settings overlays -->
   <Style Selector="Border.panel">
     <Setter Property="Background" Value="{DynamicResource SurfaceCardBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
@@ -136,16 +222,17 @@
     <Setter Property="Padding" Value="14" />
   </Style>
 
+  <!-- Flat, crisp server row with selected state -->
   <Style Selector="Border.server-row">
     <Setter Property="Background" Value="{DynamicResource SurfaceCardBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
-    <Setter Property="Padding" Value="14,11" />
+    <Setter Property="Padding" Value="14,10" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.15" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
       </Transitions>
     </Setter>
   </Style>
@@ -155,12 +242,20 @@
     <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
   </Style>
 
+  <Style Selector="Border.server-row.selected">
+    <Setter Property="Background" Value="{DynamicResource SurfaceCardSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+  </Style>
+
+  <!-- ================================================================== -->
+  <!-- BADGES, STATUS DOTS & CAPACITY BAR                                 -->
+  <!-- ================================================================== -->
   <Style Selector="Border.badge-mono">
     <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
-    <Setter Property="Padding" Value="7,2" />
+    <Setter Property="Padding" Value="6,2" />
   </Style>
 
   <Style Selector="Border.badge-accent">
@@ -168,26 +263,26 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
-    <Setter Property="Padding" Value="7,2" />
+    <Setter Property="Padding" Value="6,2" />
   </Style>
 
   <Style Selector="Border.badge-online">
-    <Setter Property="Background" Value="#2434D399" />
-    <Setter Property="BorderBrush" Value="#6634D399" />
+    <Setter Property="Background" Value="#1C22C55E" />
+    <Setter Property="BorderBrush" Value="#5522C55E" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
-    <Setter Property="Padding" Value="7,2" />
+    <Setter Property="Padding" Value="6,2" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.18" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
       </Transitions>
     </Setter>
   </Style>
 
   <Style Selector="Border.badge-online.medium">
-    <Setter Property="Background" Value="#28F0B44C" />
-    <Setter Property="BorderBrush" Value="#77F0B44C" />
+    <Setter Property="Background" Value="#1EEAB308" />
+    <Setter Property="BorderBrush" Value="#5AEAB308" />
   </Style>
 
   <Style Selector="Border.badge-online.high">
@@ -208,21 +303,19 @@
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
 
-  <!-- Server occupancy / capacity meter -->
   <Style Selector="ProgressBar.capacity-bar">
     <Setter Property="Minimum" Value="0" />
     <Setter Property="Maximum" Value="100" />
     <Setter Property="MinWidth" Value="0" />
-    <Setter Property="Height" Value="5" />
-    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="Background" Value="#1AFFFFFF" />
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="2" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Value" Duration="0:0:0.28" Easing="CubicEaseOut" />
-        <BrushTransition Property="Foreground" Duration="0:0:0.2" />
+        <DoubleTransition Property="Value" Duration="0:0:0.24" Easing="CubicEaseOut" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.16" />
       </Transitions>
     </Setter>
   </Style>
@@ -239,403 +332,15 @@
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
 
-  <!-- Category filter chips -->
-  <Style Selector="Button.filter-chip">
-    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
-    <Setter Property="Padding" Value="11,4" />
-    <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
-    <Setter Property="FontSize" Value="11" />
-    <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Cursor" Value="Hand" />
+  <Style Selector="ProgressBar.capacity-bar.expressive">
+    <Setter Property="Height" Value="6" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="#26FFFFFF" />
   </Style>
 
-  <Style Selector="Button.filter-chip:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <Style Selector="Button.filter-chip.active">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-  </Style>
-
-  <!-- Top-right online counter pill button -->
-  <Style Selector="Button.hud-pill-btn">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="11,6" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.hud-pill-btn:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#1AFFFFFF" />
-  </Style>
-
-  <!-- Segmented tabs inside Hub overlay -->
-  <Style Selector="Button.hud-tab">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
-    <Setter Property="Padding" Value="14,6" />
-    <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
-    <Setter Property="FontSize" Value="11.5" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.hud-tab:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#18FFFFFF" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <Style Selector="Button.hud-tab.active">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <!-- HUD square icon buttons (top-right controls & right vertical dock) -->
-  <Style Selector="Button.hud-icon">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
-    <Setter Property="Width" Value="34" />
-    <Setter Property="Height" Value="34" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.hud-icon:pointerover">
-    <Setter Property="RenderTransform" Value="scale(1.06)" />
-  </Style>
-
-  <Style Selector="Button.hud-icon:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#20FFFFFF" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <Style Selector="Button.hud-icon:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-  </Style>
-
-  <Style Selector="Button.hud-icon-accent">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
-    <Setter Property="Width" Value="34" />
-    <Setter Property="Height" Value="34" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.hud-icon-accent:pointerover">
-    <Setter Property="RenderTransform" Value="scale(1.06)" />
-  </Style>
-
-  <Style Selector="Button.hud-icon-accent:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <!-- Standalone top-right HUD tile buttons (Settings, Minimize, Maximize/Restore) -->
-  <Style Selector="Button.hud-tile">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Width" Value="34" />
-    <Setter Property="Height" Value="34" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.hud-tile:pointerover">
-    <Setter Property="RenderTransform" Value="scale(1.05)" />
-  </Style>
-
-  <Style Selector="Button.hud-tile:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <Style Selector="Button.hud-tile:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-  </Style>
-
-  <!-- Standalone Close button (highlights with primary red accent on hover) -->
-  <Style Selector="Button.hud-close">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Width" Value="34" />
-    <Setter Property="Height" Value="34" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.hud-close:pointerover">
-    <Setter Property="RenderTransform" Value="scale(1.05)" />
-  </Style>
-
-  <Style Selector="Button.hud-close:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <Style Selector="Button.hud-close:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentPressedBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <!-- Bottom-Right Hero Play CTA -->
-  <Style Selector="Button.btn-hero">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
-    <Setter Property="Padding" Value="16,0,26,0" />
-    <Setter Property="Height" Value="52" />
-    <Setter Property="MinWidth" Value="168" />
-    <Setter Property="FontSize" Value="15.5" />
-    <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.btn-hero:pointerover">
-    <Setter Property="RenderTransform" Value="scale(1.03)" />
-  </Style>
-
-  <Style Selector="Button.btn-hero:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <Style Selector="Button.btn-hero:pressed">
-    <Setter Property="RenderTransform" Value="scale(0.96)" />
-  </Style>
-
-  <Style Selector="Button.btn-hero:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <Style Selector="Button.btn-hero:disabled /template/ ContentPresenter">
-    <Setter Property="Opacity" Value="0.45" />
-  </Style>
-
-  <!-- Compact HUD Server Switcher button next to Play -->
-  <Style Selector="Button.btn-hud-side">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
-    <Setter Property="Width" Value="48" />
-    <Setter Property="Height" Value="52" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.btn-hud-side:pointerover">
-    <Setter Property="RenderTransform" Value="scale(1.04)" />
-  </Style>
-
-  <Style Selector="Button.btn-hud-side:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-  </Style>
-
-  <!-- Standard overlay action buttons -->
-  <Style Selector="Button.btn-primary">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="14,7" />
-    <Setter Property="FontSize" Value="12.5" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.btn-primary:pointerover">
-    <Setter Property="RenderTransform" Value="scale(1.02)" />
-  </Style>
-
-  <Style Selector="Button.btn-primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <Style Selector="Button.btn-primary:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <Style Selector="Button.btn-primary:disabled /template/ ContentPresenter">
-    <Setter Property="Opacity" Value="0.42" />
-  </Style>
-
-  <Style Selector="Button.btn-secondary">
-    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="12,7" />
-    <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
-    <Setter Property="FontSize" Value="11.5" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.btn-secondary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <Style Selector="Button.btn-secondary:disabled /template/ ContentPresenter">
-    <Setter Property="Opacity" Value="0.42" />
-  </Style>
-
-  <Style Selector="Button.btn-ghost">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="11,6" />
-    <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
-    <Setter Property="FontSize" Value="11" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.btn-ghost:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#18FFFFFF" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <Style Selector="Button.btn-reconnect">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="12,6" />
-    <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
-    <Setter Property="FontSize" Value="11" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.btn-reconnect:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-  </Style>
-
-  <Style Selector="Button.btn-reconnect:disabled /template/ ContentPresenter">
-    <Setter Property="Opacity" Value="0.4" />
-  </Style>
-
-  <!-- Quick color swatch buttons -->
-  <Style Selector="Button.color-swatch">
-    <Setter Property="Width" Value="24" />
-    <Setter Property="Height" Value="24" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.color-swatch:pointerover">
-    <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="RenderTransform" Value="scale(1.08)" />
-  </Style>
-
-  <!-- Selectable server row button -->
-  <Style Selector="Button.server-select">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="Button.server-select:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-
-  <!-- Inputs -->
-  <Style Selector="TextBox.input">
-    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="10,7" />
-    <Setter Property="FontSize" Value="12.5" />
-    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoftBrush}" />
-  </Style>
-
-  <Style Selector="TextBox.input:pointerover /template/ Border#PART_BorderElement">
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
-  </Style>
-
-  <Style Selector="TextBox.input:focus /template/ Border#PART_BorderElement">
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
-  </Style>
-
-  <!-- Slider styling -->
-  <Style Selector="Slider">
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-  </Style>
-
-  <!-- Status dot -->
   <Style Selector="Ellipse.status-dot">
-    <Setter Property="Width" Value="7" />
-    <Setter Property="Height" Value="7" />
+    <Setter Property="Width" Value="6" />
+    <Setter Property="Height" Value="6" />
     <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -652,13 +357,391 @@
     <Setter Property="Fill" Value="{DynamicResource ErrorBrush}" />
   </Style>
 
-  <!-- AAA Split-Screen Settings Styles (Shinri Trial reference inspired) -->
-  <Style Selector="Button.settings-tab-btn">
-    <Setter Property="Height" Value="38" />
-    <Setter Property="Padding" Value="12,0" />
-    <Setter Property="CornerRadius" Value="19" />
+  <!-- ================================================================== -->
+  <!-- NAVIGATION: TABS & CHIPS                                           -->
+  <!-- ================================================================== -->
+  <Style Selector="Button.filter-chip">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
+    <Setter Property="Padding" Value="11,4" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.filter-chip:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.filter-chip:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1EFFFFFF" />
+  </Style>
+
+  <Style Selector="Button.filter-chip.active">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="Button.hud-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
+    <Setter Property="Padding" Value="13,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.hud-tab:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-tab.active">
+    <Setter Property="Background" Value="#1DFFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- ================================================================== -->
+  <!-- HUD ICON & WINDOW CONTROLS                                         -->
+  <!-- ================================================================== -->
+  <Style Selector="Button.hud-icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.hud-icon:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1AFFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-icon:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#26FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.hud-icon-accent">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.hud-icon-accent:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-icon-accent:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-tile">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.hud-tile:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-tile:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#24FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.hud-close">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.hud-close:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource WindowCloseHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-close:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-link">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.hud-link:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.hud-link:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceCardSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <!-- ================================================================== -->
+  <!-- ACTION BUTTONS                                                     -->
+  <!-- ================================================================== -->
+  <Style Selector="Button.btn-hero">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
+    <Setter Property="Padding" Value="24,0" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="MinWidth" Value="176" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.btn-hero:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="BorderBrush" Value="#42FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-hero:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-hero:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-primary">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="#26FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="14,7" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.btn-primary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-primary:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-primary:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-secondary">
+    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.btn-secondary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-secondary:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#20FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.btn-ghost">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="11,5" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.btn-ghost:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-ghost:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#20FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.btn-reconnect">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.btn-reconnect:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-reconnect:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.color-swatch">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.color-swatch:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.server-select">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.server-select:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- ================================================================== -->
+  <!-- INPUTS (global TextBox + .input share flat Linear hairline style)  -->
+  <!-- ================================================================== -->
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
+  </Style>
+
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.input">
+    <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+
+  <Style Selector="Slider">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <!-- ================================================================== -->
+  <!-- SETTINGS OVERLAY                                                   -->
+  <!-- ================================================================== -->
+  <Style Selector="Button.settings-tab-btn">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -667,37 +750,37 @@
   </Style>
 
   <Style Selector="Button.settings-tab-btn:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#18FFFFFF" />
+    <Setter Property="Background" Value="#14FFFFFF" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style Selector="Button.settings-tab-btn.active">
     <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style Selector="Border.settings-row">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
     <Setter Property="Padding" Value="12,10" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
       </Transitions>
     </Setter>
   </Style>
 
   <Style Selector="Border.settings-row:pointerover">
-    <Setter Property="Background" Value="#1AFFFFFF" />
+    <Setter Property="Background" Value="#10FFFFFF" />
   </Style>
 
   <Style Selector="Button.stepper-arrow">
     <Setter Property="Width" Value="28" />
     <Setter Property="Height" Value="28" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="{DynamicResource BadgeCornerRadius}" />
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -706,18 +789,22 @@
   </Style>
 
   <Style Selector="Button.stepper-arrow:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#18FFFFFF" />
+    <Setter Property="Background" Value="#16FFFFFF" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.stepper-arrow:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#24FFFFFF" />
   </Style>
 
   <Style Selector="Border.step-dash">
     <Setter Property="Width" Value="16" />
     <Setter Property="Height" Value="2" />
     <Setter Property="CornerRadius" Value="1" />
-    <Setter Property="Background" Value="#38FFFFFF" />
+    <Setter Property="Background" Value="#2AFFFFFF" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
       </Transitions>
     </Setter>
   </Style>
@@ -727,7 +814,7 @@
   </Style>
 
   <Style Selector="Border.keycap">
-    <Setter Property="Background" Value="#55000000" />
+    <Setter Property="Background" Value="#14FFFFFF" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="4" />
@@ -740,14 +827,14 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     <Setter Property="Padding" Value="8,6" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
 
   <Style Selector="Button.settings-back:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#18FFFFFF" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
 </Styles>

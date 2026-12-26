@@ -45,9 +45,9 @@ public class LauncherConfig
     public const string DefaultAccentColorHex = "#C82834";
     public const double DefaultSurfaceContrast = 0.45;
     public const double DefaultWindowBackgroundOpacity = 1.0;
-    public const double DefaultPanelOpacity = 0.50;
-    public const double DefaultCornerRadius = 10.0;
-    public const double DefaultBackgroundOverlayOpacity = 0.35;
+    public const double DefaultPanelOpacity = 0.88;
+    public const double DefaultCornerRadius = 8.0;
+    public const double DefaultBackgroundOverlayOpacity = 0.55;
     public const bool DefaultUiSoundsEnabled = true;
     public const double DefaultUiSoundVolume = 0.70;
 

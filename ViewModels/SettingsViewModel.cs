@@ -32,6 +32,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly Action<GModGameSettings>? _onGameSettingsChanged;
     private readonly Action<bool, string, string>? _onDiscordChanged;
     private readonly Action<bool>? _onDirectConnectChanged;
+    private readonly Action<string, string>? _onSystemPathsChanged;
     private readonly Action? _closeOverlay;
 
     private LauncherConfig _currentConfig = new();
@@ -257,6 +258,7 @@ public partial class SettingsViewModel : ViewModelBase
         Action<GModGameSettings>? onGameSettingsChanged = null,
         Action<bool, string, string>? onDiscordChanged = null,
         Action<bool>? onDirectConnectChanged = null,
+        Action<string, string>? onSystemPathsChanged = null,
         Action? closeOverlay = null)
     {
         _fileService = fileService;
@@ -273,6 +275,7 @@ public partial class SettingsViewModel : ViewModelBase
         _onGameSettingsChanged = onGameSettingsChanged;
         _onDiscordChanged = onDiscordChanged;
         _onDirectConnectChanged = onDirectConnectChanged;
+        _onSystemPathsChanged = onSystemPathsChanged;
         _closeOverlay = closeOverlay;
 
         DiscordStatusText = _discordPresenceService.CurrentStatusText;
@@ -497,7 +500,22 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
-    partial void OnGModPathChanged(string value) => UpdatePathValidation(value);
+    partial void OnGModPathChanged(string value)
+    {
+        UpdatePathValidation(value);
+        if (!_suppressCallbacks)
+        {
+            _onSystemPathsChanged?.Invoke((value ?? string.Empty).Trim(), (LaunchArguments ?? string.Empty).Trim());
+        }
+    }
+
+    partial void OnLaunchArgumentsChanged(string value)
+    {
+        if (!_suppressCallbacks)
+        {
+            _onSystemPathsChanged?.Invoke((GModPath ?? string.Empty).Trim(), (value ?? string.Empty).Trim());
+        }
+    }
     partial void OnAccentColorChanged(Color value) => PushAppearancePreview();
     partial void OnSurfaceContrastChanged(double value) => PushAppearancePreview();
     partial void OnWindowBackgroundOpacityChanged(double value) => PushAppearancePreview();

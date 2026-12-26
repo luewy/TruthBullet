@@ -436,7 +436,7 @@ public partial class DiscordPresenceService : IDiscordPresenceService
 
     private static bool IsGModRunning()
     {
-        string[] names = ["hl2", "gmod", "hl2_osx"];
+        string[] names = ["hl2", "gmod", "hl2_osx", "hl2_linux"];
         foreach (var name in names)
         {
             Process[]? procs = null;

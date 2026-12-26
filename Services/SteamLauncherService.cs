@@ -1,10 +1,12 @@
 using System.Diagnostics;
+using Microsoft.Win32;
 using TruthBullet.Models;
 
 namespace TruthBullet.Services;
 
 public interface ISteamLauncherService
 {
+    bool IsGameRunning();
     OperationResult LaunchServer(string address, string? launchArgs, string? gmodPath = null, bool useDirectSteamConnect = false);
     OperationResult LaunchWithoutParameters();
     OperationResult OpenWorkshopCollectionInSteam(string collectionId);
@@ -14,6 +16,8 @@ public interface ISteamLauncherService
 public class SteamLauncherService : ISteamLauncherService
 {
     public const int GModAppId = 4000;
+
+    public bool IsGameRunning() => IsGModRunning();
 
     public OperationResult LaunchServer(string address, string? launchArgs, string? gmodPath = null, bool useDirectSteamConnect = false)
     {
@@ -32,7 +36,7 @@ public class SteamLauncherService : ISteamLauncherService
         if (useDirectSteamConnect || IsGModRunning())
         {
             var connectUri = $"steam://connect/{trimmedAddress}";
-            var directResult = LaunchExternalUri(connectUri, encodeSpacesOnUnix: true);
+            var directResult = LaunchExternalUri(connectUri);
             if (!directResult.Success)
                 return directResult;
 
@@ -74,9 +78,9 @@ public class SteamLauncherService : ISteamLauncherService
                 }
             }
 
-            var joinedWindows = string.Join(' ', orderedTokens);
-            var winUri = $"steam://rungameid/{GModAppId}//{Uri.EscapeDataString(joinedWindows)}";
-            var winFallbackResult = LaunchExternalUri(winUri, encodeSpacesOnUnix: true);
+            var joinedWindows = JoinTokensForSteamUri(orderedTokens);
+            var winUri = $"steam://rungameid/{GModAppId}//{Uri.EscapeDataString(joinedWindows)}/";
+            var winFallbackResult = LaunchExternalUri(winUri);
             if (!winFallbackResult.Success)
                 return winFallbackResult;
 
@@ -86,9 +90,9 @@ public class SteamLauncherService : ISteamLauncherService
                 StatusSeverity.Success);
         }
 
-        var joinedUnix = string.Join(' ', orderedTokens);
-        var uri = $"steam://rungameid/{GModAppId}//{joinedUnix}";
-        var result = LaunchExternalUri(uri, encodeSpacesOnUnix: true);
+        var joinedUnix = JoinTokensForSteamUri(orderedTokens);
+        var uri = $"steam://rungameid/{GModAppId}//{Uri.EscapeDataString(joinedUnix)}/";
+        var result = LaunchExternalUri(uri);
         if (!result.Success)
             return result;
 
@@ -101,7 +105,7 @@ public class SteamLauncherService : ISteamLauncherService
     public OperationResult LaunchWithoutParameters()
     {
         var uri = $"steam://rungameid/{GModAppId}";
-        var result = LaunchExternalUri(uri, encodeSpacesOnUnix: true);
+        var result = LaunchExternalUri(uri);
         if (!result.Success)
             return result;
 
@@ -120,7 +124,7 @@ public class SteamLauncherService : ISteamLauncherService
         }
 
         var uri = $"steam://url/CommunityFilePage/{trimmed}";
-        var result = LaunchExternalUri(uri, encodeSpacesOnUnix: true);
+        var result = LaunchExternalUri(uri);
         if (!result.Success)
             return result;
 
@@ -139,7 +143,7 @@ public class SteamLauncherService : ISteamLauncherService
             return new OperationResult(false, "Некорректная ссылка.", StatusSeverity.Warning);
         }
 
-        var result = LaunchExternalUri(parsed.AbsoluteUri, encodeSpacesOnUnix: false);
+        var result = LaunchExternalUri(parsed.AbsoluteUri);
         if (!result.Success)
             return result;
 
@@ -236,9 +240,17 @@ public class SteamLauncherService : ISteamLauncherService
         return tokens;
     }
 
+    private static string JoinTokensForSteamUri(IReadOnlyList<string> tokens)
+    {
+        return string.Join(' ', tokens.Select(t =>
+            t.Any(char.IsWhiteSpace) && !(t.StartsWith('"') && t.EndsWith('"'))
+                ? $"\"{t}\""
+                : t));
+    }
+
     private static bool IsGModRunning()
     {
-        string[] names = ["hl2", "gmod", "hl2_osx"];
+        string[] names = ["hl2", "gmod", "hl2_osx", "hl2_linux"];
         foreach (var name in names)
         {
             Process[]? procs = null;
@@ -266,7 +278,25 @@ public class SteamLauncherService : ISteamLauncherService
 
     private static string? FindWindowsSteamExecutable(string? gmodPath)
     {
-        // 1. Running steam.exe process
+        // 1. Windows Registry (works even when Steam is on D:\ and GMod is in E:\SteamLibrary)
+        if (OperatingSystem.IsWindows())
+        {
+            string?[] regCandidates =
+            [
+                ReadRegistryString(Registry.CurrentUser, @"Software\Valve\Steam", "SteamExe"),
+                CombineSteamExe(ReadRegistryString(Registry.CurrentUser, @"Software\Valve\Steam", "SteamPath")),
+                CombineSteamExe(ReadRegistryString(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath")),
+                CombineSteamExe(ReadRegistryString(Registry.LocalMachine, @"SOFTWARE\Valve\Steam", "InstallPath"))
+            ];
+
+            foreach (var regPath in regCandidates)
+            {
+                if (!string.IsNullOrWhiteSpace(regPath) && File.Exists(regPath))
+                    return regPath;
+            }
+        }
+
+        // 2. Running steam.exe process (may fail across elevation boundaries)
         Process[]? steamProcs = null;
         try
         {
@@ -294,7 +324,7 @@ public class SteamLauncherService : ISteamLauncherService
             }
         }
 
-        // 2. Relative to Garry's Mod folder (../../../steam.exe)
+        // 3. Relative to Garry's Mod folder (../../../steam.exe)
         if (!string.IsNullOrWhiteSpace(gmodPath))
         {
             try
@@ -306,7 +336,7 @@ public class SteamLauncherService : ISteamLauncherService
             catch { }
         }
 
-        // 3. Standard Steam install locations
+        // 4. Standard Steam install locations
         var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         string[] standardCandidates =
@@ -321,7 +351,7 @@ public class SteamLauncherService : ISteamLauncherService
                 return path;
         }
 
-        // 4. Fixed drives fallback
+        // 5. Fixed drives fallback
         try
         {
             foreach (var drive in DriveInfo.GetDrives())
@@ -339,7 +369,39 @@ public class SteamLauncherService : ISteamLauncherService
         return null;
     }
 
-    private static OperationResult LaunchExternalUri(string uri, bool encodeSpacesOnUnix)
+    private static string? ReadRegistryString(RegistryKey root, string subKey, string valueName)
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        try
+        {
+            using var key = root.OpenSubKey(subKey);
+            var raw = key?.GetValue(valueName) as string;
+            return string.IsNullOrWhiteSpace(raw) ? null : Path.GetFullPath(raw.Trim().Trim('"').Replace('/', '\\'));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? CombineSteamExe(string? steamDir)
+    {
+        if (string.IsNullOrWhiteSpace(steamDir))
+            return null;
+
+        try
+        {
+            return Path.Combine(steamDir, "steam.exe");
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static OperationResult LaunchExternalUri(string uri)
     {
         try
         {
@@ -352,20 +414,17 @@ public class SteamLauncherService : ISteamLauncherService
             }
             else if (OperatingSystem.IsMacOS())
             {
-                // macOS `open` passes the string through NSURL, which requires spaces to be percent-encoded.
-                var target = encodeSpacesOnUnix ? uri.Replace(" ", "%20") : uri;
                 Process.Start(new ProcessStartInfo("open")
                 {
-                    ArgumentList = { target },
+                    ArgumentList = { uri },
                     UseShellExecute = false
                 });
             }
             else if (OperatingSystem.IsLinux())
             {
-                var target = encodeSpacesOnUnix ? uri.Replace(" ", "%20") : uri;
                 Process.Start(new ProcessStartInfo("xdg-open")
                 {
-                    ArgumentList = { target },
+                    ArgumentList = { uri },
                     UseShellExecute = false
                 });
             }

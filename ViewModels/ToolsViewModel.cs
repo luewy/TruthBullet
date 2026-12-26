@@ -21,6 +21,9 @@ public partial class ToolsViewModel : ViewModelBase
     private string _resolvedCollectionId = string.Empty;
     private List<string> _cachedAddonIds = [];
     private bool _suppressWorkshopCallbacks;
+    private CancellationTokenSource? _workshopCts;
+    private CancellationTokenSource? _cacheCts;
+    private CancellationTokenSource? _localScanCts;
 
     [ObservableProperty]
     private string _gModPathDisplay = "Не указан";
@@ -38,6 +41,10 @@ public partial class ToolsViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(ClearCacheCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCacheSizeCommand))]
     private bool _isBusy;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClearCacheCommand))]
+    private bool _isClearingCache;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EscMenuStatusText))]
@@ -97,6 +104,19 @@ public partial class ToolsViewModel : ViewModelBase
     public string EscMenuStatusText => IsEscMenuInstalled ? "Установлено" : "Не установлено";
     public string AutoMountStatusText => AutoMountWorkshop ? "Вкл." : "Выкл.";
 
+    public void UpdateGModPath(string gmodPath)
+    {
+        _gmodPath = (gmodPath ?? string.Empty).Trim();
+        IsGModPathValid = _fileService.IsValidGModPath(_gmodPath);
+        GModPathDisplay = string.IsNullOrWhiteSpace(_gmodPath)
+            ? "Путь не задан — укажите его в «Настройках»"
+            : _gmodPath;
+        IsEscMenuInstalled = _menuService.IsInstalled(_gmodPath);
+
+        _ = UpdateLocalWorkshopSummaryFromCacheAsync();
+        _ = RefreshCacheSizeAsync();
+    }
+
     public void ReloadFromConfig(LauncherConfig config)
     {
         _gmodPath = (config.GModPath ?? string.Empty).Trim();
@@ -127,7 +147,7 @@ public partial class ToolsViewModel : ViewModelBase
             _suppressWorkshopCallbacks = false;
         }
 
-        UpdateLocalWorkshopSummaryFromCache();
+        _ = UpdateLocalWorkshopSummaryFromCacheAsync();
         _ = RefreshCacheSizeAsync();
     }
 
@@ -145,12 +165,12 @@ public partial class ToolsViewModel : ViewModelBase
         }
     }
 
-    public Task RefreshWorkshopSilentlyAsync() => LoadWorkshopCollectionInternalAsync(announceStatus: false);
+    public Task RefreshWorkshopSilentlyAsync() => LoadWorkshopCollectionInternalAsync(announceStatus: false, cancelInFlight: false);
 
-    [RelayCommand(CanExecute = nameof(CanLoadWorkshopCollection))]
-    private Task LoadWorkshopCollectionAsync() => LoadWorkshopCollectionInternalAsync(announceStatus: true);
+    [RelayCommand]
+    private Task LoadWorkshopCollectionAsync() => LoadWorkshopCollectionInternalAsync(announceStatus: true, cancelInFlight: true);
 
-    private async Task LoadWorkshopCollectionInternalAsync(bool announceStatus)
+    private async Task LoadWorkshopCollectionInternalAsync(bool announceStatus, bool cancelInFlight)
     {
         var input = (WorkshopCollectionInput ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(input))
@@ -164,15 +184,24 @@ public partial class ToolsViewModel : ViewModelBase
             return;
         }
 
-        if (IsWorkshopLoading)
+        if (IsWorkshopLoading && !cancelInFlight)
             return;
+
+        _workshopCts?.Cancel();
+        _workshopCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _workshopCts = cts;
 
         IsWorkshopLoading = true;
         WorkshopSummaryText = "Загрузка списка аддонов из Steam Workshop...";
 
         try
         {
-            var result = await _workshopService.FetchCollectionAsync(input, _gmodPath);
+            var gmodPath = _gmodPath;
+            var result = await _workshopService.FetchCollectionAsync(input, gmodPath, cts.Token);
+            if (cts.IsCancellationRequested)
+                return;
+
             if (!result.Success)
             {
                 WorkshopSummaryText = result.StatusMessage;
@@ -198,9 +227,9 @@ public partial class ToolsViewModel : ViewModelBase
             HasWorkshopCollection = true;
             HasWorkshopAddons = WorkshopAddons.Count > 0;
 
-            if (AutoMountWorkshop && _fileService.IsValidGModPath(_gmodPath))
+            if (AutoMountWorkshop && _fileService.IsValidGModPath(gmodPath))
             {
-                _workshopService.SyncAutoMountLua(_gmodPath, _resolvedCollectionId, _cachedAddonIds, enabled: true);
+                _workshopService.SyncAutoMountLua(gmodPath, _resolvedCollectionId, _cachedAddonIds, enabled: true);
             }
 
             _onWorkshopConfigChanged?.Invoke(input, AutoMountWorkshop, _cachedAddonIds.ToList());
@@ -209,8 +238,15 @@ public partial class ToolsViewModel : ViewModelBase
                 _setStatus(result.StatusMessage, result.Severity);
             }
         }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer explicit request.
+        }
         catch (Exception ex)
         {
+            if (cts.IsCancellationRequested)
+                return;
+
             var msg = $"Ошибка загрузки коллекции: {ex.Message}";
             WorkshopSummaryText = msg;
             if (announceStatus)
@@ -220,7 +256,10 @@ public partial class ToolsViewModel : ViewModelBase
         }
         finally
         {
-            IsWorkshopLoading = false;
+            if (ReferenceEquals(_workshopCts, cts))
+            {
+                IsWorkshopLoading = false;
+            }
         }
     }
 
@@ -254,41 +293,61 @@ public partial class ToolsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void RescanWorkshopLocal()
+    private async Task RescanWorkshopLocalAsync()
     {
-        if (WorkshopAddons.Count > 0)
-        {
-            var installedIds = _workshopService.ScanInstalledWorkshopIds(_gmodPath);
-            var refreshed = WorkshopAddons
-                .Select(a => new WorkshopAddonItem
-                {
-                    Id = a.Id,
-                    Title = a.Title,
-                    FileSizeBytes = a.FileSizeBytes,
-                    FileSizeDisplay = a.FileSizeDisplay,
-                    IsInstalled = installedIds.Contains(a.Id)
-                })
-                .OrderBy(a => a.IsInstalled ? 1 : 0)
-                .ToList();
+        _localScanCts?.Cancel();
+        _localScanCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _localScanCts = cts;
 
-            WorkshopAddons.Clear();
-            foreach (var item in refreshed)
+        try
+        {
+            if (WorkshopAddons.Count > 0)
             {
-                WorkshopAddons.Add(item);
+                var gmodPath = _gmodPath;
+                var currentItems = WorkshopAddons.ToList();
+                var installedIds = await _workshopService.ScanInstalledWorkshopIdsAsync(gmodPath, cts.Token);
+                if (cts.IsCancellationRequested)
+                    return;
+
+                var refreshed = currentItems
+                    .Select(a => new WorkshopAddonItem
+                    {
+                        Id = a.Id,
+                        Title = a.Title,
+                        FileSizeBytes = a.FileSizeBytes,
+                        FileSizeDisplay = a.FileSizeDisplay,
+                        IsInstalled = installedIds.Contains(a.Id)
+                    })
+                    .OrderBy(a => a.IsInstalled ? 1 : 0)
+                    .ToList();
+
+                WorkshopAddons.Clear();
+                foreach (var item in refreshed)
+                {
+                    WorkshopAddons.Add(item);
+                }
+
+                var installedCount = refreshed.Count(a => a.IsInstalled);
+                UpdateWorkshopCounters(installedCount, refreshed.Count);
+                var missing = refreshed.Count - installedCount;
+                WorkshopSummaryText = missing == 0
+                    ? $"Проверка завершена: все {refreshed.Count} аддонов установлены."
+                    : $"Проверка завершена: установлено {installedCount} из {refreshed.Count} (не хватает: {missing}).";
+                _setStatus(WorkshopSummaryText, missing == 0 ? StatusSeverity.Success : StatusSeverity.Info);
+                return;
             }
 
-            var installedCount = refreshed.Count(a => a.IsInstalled);
-            UpdateWorkshopCounters(installedCount, refreshed.Count);
-            var missing = refreshed.Count - installedCount;
-            WorkshopSummaryText = missing == 0
-                ? $"Проверка завершена: все {refreshed.Count} аддонов установлены."
-                : $"Проверка завершена: установлено {installedCount} из {refreshed.Count} (не хватает: {missing}).";
-            _setStatus(WorkshopSummaryText, missing == 0 ? StatusSeverity.Success : StatusSeverity.Info);
-            return;
+            await UpdateLocalWorkshopSummaryFromCacheAsync();
+            if (!cts.IsCancellationRequested)
+            {
+                _setStatus(WorkshopSummaryText, StatusSeverity.Info);
+            }
         }
-
-        UpdateLocalWorkshopSummaryFromCache();
-        _setStatus(WorkshopSummaryText, StatusSeverity.Info);
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer scan.
+        }
     }
 
     [RelayCommand]
@@ -363,7 +422,7 @@ public partial class ToolsViewModel : ViewModelBase
         _setStatus(result.Message, result.Severity);
     }
 
-    [RelayCommand(CanExecute = nameof(CanRunCacheOperation))]
+    [RelayCommand(CanExecute = nameof(CanClearCache))]
     private async Task ClearCacheAsync()
     {
         if (!_fileService.IsValidGModPath(_gmodPath))
@@ -374,12 +433,23 @@ public partial class ToolsViewModel : ViewModelBase
             return;
         }
 
+        // Cancel any in-flight background size calculation so user click acts immediately.
+        _cacheCts?.Cancel();
+        _cacheCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _cacheCts = cts;
+
+        IsClearingCache = true;
         IsBusy = true;
         _setStatus("Очистка кеша Garry's Mod...", StatusSeverity.Info);
 
         try
         {
-            var result = await _fileService.ClearCacheAsync(_gmodPath);
+            var gmodPath = _gmodPath;
+            var result = await _fileService.ClearCacheAsync(gmodPath, cts.Token);
+            if (cts.IsCancellationRequested)
+                return;
+
             LastCleanSummary = result.Message;
 
             var severity = !result.Success
@@ -390,8 +460,21 @@ public partial class ToolsViewModel : ViewModelBase
 
             _setStatus(result.Message, severity);
 
-            var remainingBytes = await _fileService.CalculateCacheSizeAsync(_gmodPath);
-            CacheSizeText = _fileService.FormatBytes(remainingBytes);
+            var remainingBytes = await _fileService.CalculateCacheSizeAsync(gmodPath, cts.Token);
+            if (!cts.IsCancellationRequested)
+            {
+                CacheSizeText = _fileService.FormatBytes(remainingBytes);
+            }
+
+            // Refresh Workshop local installed state since garrysmod/cache/workshop was cleared.
+            if (WorkshopAddons.Count > 0 || _cachedAddonIds.Count > 0)
+            {
+                _ = RescanWorkshopLocalAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled.
         }
         catch (Exception ex)
         {
@@ -401,11 +484,15 @@ public partial class ToolsViewModel : ViewModelBase
         }
         finally
         {
-            IsBusy = false;
+            if (ReferenceEquals(_cacheCts, cts))
+            {
+                IsClearingCache = false;
+                IsBusy = false;
+            }
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanRunCacheOperation))]
+    [RelayCommand(CanExecute = nameof(CanRefreshCacheSize))]
     private async Task RefreshCacheSizeAsync()
     {
         if (!_fileService.IsValidGModPath(_gmodPath))
@@ -414,21 +501,43 @@ public partial class ToolsViewModel : ViewModelBase
             return;
         }
 
+        if (IsClearingCache)
+            return;
+
+        _cacheCts?.Cancel();
+        _cacheCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _cacheCts = cts;
+
         IsBusy = true;
         CacheSizeText = "Подсчёт...";
 
         try
         {
-            var bytes = await _fileService.CalculateCacheSizeAsync(_gmodPath);
-            CacheSizeText = _fileService.FormatBytes(bytes);
+            var gmodPath = _gmodPath;
+            var bytes = await _fileService.CalculateCacheSizeAsync(gmodPath, cts.Token);
+            if (!cts.IsCancellationRequested)
+            {
+                CacheSizeText = _fileService.FormatBytes(bytes);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by ClearCacheAsync or a newer refresh.
         }
         catch
         {
-            CacheSizeText = "Ошибка";
+            if (!cts.IsCancellationRequested)
+            {
+                CacheSizeText = "Ошибка";
+            }
         }
         finally
         {
-            IsBusy = false;
+            if (ReferenceEquals(_cacheCts, cts))
+            {
+                IsBusy = false;
+            }
         }
     }
 
@@ -439,7 +548,7 @@ public partial class ToolsViewModel : ViewModelBase
         _setStatus(result.Message, result.Severity);
     }
 
-    private void UpdateLocalWorkshopSummaryFromCache()
+    private async Task UpdateLocalWorkshopSummaryFromCacheAsync()
     {
         if (_cachedAddonIds.Count == 0)
         {
@@ -455,16 +564,33 @@ public partial class ToolsViewModel : ViewModelBase
             return;
         }
 
-        var installedIds = _workshopService.ScanInstalledWorkshopIds(_gmodPath);
-        var installedCount = _cachedAddonIds.Count(id => installedIds.Contains(id));
-        HasWorkshopCollection = true;
-        WorkshopCollectionTitle = string.IsNullOrEmpty(_resolvedCollectionId)
-            ? "Сохранённая коллекция"
-            : $"Коллекция #{_resolvedCollectionId}";
-        UpdateWorkshopCounters(installedCount, _cachedAddonIds.Count);
-        WorkshopSummaryText = installedCount == _cachedAddonIds.Count
-            ? $"По локальной проверке установлены все {_cachedAddonIds.Count} аддонов."
-            : $"Локально найдено {installedCount} из {_cachedAddonIds.Count} аддонов. Нажмите «Загрузить коллекцию» для списка.";
+        _localScanCts?.Cancel();
+        _localScanCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _localScanCts = cts;
+
+        try
+        {
+            var gmodPath = _gmodPath;
+            var cachedIds = _cachedAddonIds.ToList();
+            var installedIds = await _workshopService.ScanInstalledWorkshopIdsAsync(gmodPath, cts.Token);
+            if (cts.IsCancellationRequested)
+                return;
+
+            var installedCount = cachedIds.Count(id => installedIds.Contains(id));
+            HasWorkshopCollection = true;
+            WorkshopCollectionTitle = string.IsNullOrEmpty(_resolvedCollectionId)
+                ? "Сохранённая коллекция"
+                : $"Коллекция #{_resolvedCollectionId}";
+            UpdateWorkshopCounters(installedCount, cachedIds.Count);
+            WorkshopSummaryText = installedCount == cachedIds.Count
+                ? $"По локальной проверке установлены все {cachedIds.Count} аддонов."
+                : $"Локально найдено {installedCount} из {cachedIds.Count} аддонов. Нажмите «Загрузить коллекцию» для списка.";
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded.
+        }
     }
 
     private void UpdateWorkshopCounters(int installed, int total)
@@ -473,6 +599,6 @@ public partial class ToolsViewModel : ViewModelBase
         WorkshopInstallPercent = total > 0 ? Math.Round(installed * 100.0 / total, 1) : 0.0;
     }
 
-    private bool CanLoadWorkshopCollection() => !IsWorkshopLoading;
-    private bool CanRunCacheOperation() => !IsBusy;
+    private bool CanClearCache() => !IsClearingCache;
+    private bool CanRefreshCacheSize() => !IsClearingCache && !IsBusy;
 }

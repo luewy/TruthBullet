@@ -10,6 +10,7 @@ public interface IWorkshopService
 {
     string? ExtractCollectionId(string? rawInput);
     HashSet<string> ScanInstalledWorkshopIds(string? gmodPath);
+    Task<HashSet<string>> ScanInstalledWorkshopIdsAsync(string? gmodPath, CancellationToken ct = default);
     Task<WorkshopCollectionResult> FetchCollectionAsync(string rawInput, string? gmodPath, CancellationToken ct = default);
     bool IsAutoMountInstalled(string? gmodPath);
     OperationResult SyncAutoMountLua(string gmodPath, string collectionId, IReadOnlyList<string> addonIds, bool enabled);
@@ -49,7 +50,13 @@ public partial class WorkshopService : IWorkshopService
         return match.Success ? match.Groups[1].Value : null;
     }
 
+    public Task<HashSet<string>> ScanInstalledWorkshopIdsAsync(string? gmodPath, CancellationToken ct = default)
+        => Task.Run(() => ScanInstalledWorkshopIdsCore(gmodPath, ct), ct);
+
     public HashSet<string> ScanInstalledWorkshopIds(string? gmodPath)
+        => ScanInstalledWorkshopIdsCore(gmodPath, CancellationToken.None);
+
+    private HashSet<string> ScanInstalledWorkshopIdsCore(string? gmodPath, CancellationToken ct)
     {
         var installed = new HashSet<string>(StringComparer.Ordinal);
         if (!_fileService.IsValidGModPath(gmodPath))
@@ -57,16 +64,43 @@ public partial class WorkshopService : IWorkshopService
 
         var root = gmodPath!.Trim();
 
-        // 1. Steam Workshop content folder: ../../workshop/content/4000/<id>
+        // 1. Steam Workshop content folders: game library + sibling Steam libraries from libraryfolders.vdf
+        var workshopDirs = new List<string>();
+        var seenDirs = new HashSet<string>(
+            OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
         try
         {
-            var workshopDir = Path.GetFullPath(Path.Combine(root, "..", "..", "workshop", "content", "4000"));
-            if (Directory.Exists(workshopDir))
+            var primaryWorkshop = Path.GetFullPath(Path.Combine(root, "..", "..", "workshop", "content", "4000"));
+            if (seenDirs.Add(primaryWorkshop))
+                workshopDirs.Add(primaryWorkshop);
+        }
+        catch { }
+
+        foreach (var lib in _fileService.GetSteamLibraryPaths())
+        {
+            try
             {
+                var candidate = Path.GetFullPath(Path.Combine(lib, "steamapps", "workshop", "content", "4000"));
+                if (seenDirs.Add(candidate))
+                    workshopDirs.Add(candidate);
+            }
+            catch { }
+        }
+
+        foreach (var workshopDir in workshopDirs)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                if (!Directory.Exists(workshopDir))
+                    continue;
+
                 foreach (var dir in Directory.EnumerateDirectories(workshopDir))
                 {
+                    ct.ThrowIfCancellationRequested();
                     var name = Path.GetFileName(dir);
-                    if (!PureIdRegex().IsMatch(name))
+                    if (!PureIdRegex().IsMatch(name) || installed.Contains(name))
                         continue;
 
                     try
@@ -80,10 +114,12 @@ public partial class WorkshopService : IWorkshopService
                     catch (UnauthorizedAccessException) { }
                 }
             }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { }
         }
-        catch (Exception) { }
 
         // 2. Legacy/local addons folder: garrysmod/addons/*_<id>.gma or <id>.gma
+        ct.ThrowIfCancellationRequested();
         try
         {
             var addonsDir = Path.Combine(root, "garrysmod", "addons");
@@ -91,6 +127,7 @@ public partial class WorkshopService : IWorkshopService
             {
                 foreach (var file in Directory.EnumerateFiles(addonsDir, "*.gma"))
                 {
+                    ct.ThrowIfCancellationRequested();
                     var fileName = Path.GetFileName(file);
                     var match = AddonGmaIdRegex().Match(fileName);
                     if (match.Success)
@@ -100,9 +137,11 @@ public partial class WorkshopService : IWorkshopService
                 }
             }
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception) { }
 
         // 3. Workshop cache folder: garrysmod/cache/workshop/<id>.gma|.cache
+        ct.ThrowIfCancellationRequested();
         try
         {
             var cacheDir = Path.Combine(root, "garrysmod", "cache", "workshop");
@@ -110,6 +149,7 @@ public partial class WorkshopService : IWorkshopService
             {
                 foreach (var file in Directory.EnumerateFiles(cacheDir))
                 {
+                    ct.ThrowIfCancellationRequested();
                     var fileName = Path.GetFileName(file);
                     var match = CacheWorkshopIdRegex().Match(fileName);
                     if (match.Success)
@@ -119,6 +159,7 @@ public partial class WorkshopService : IWorkshopService
                 }
             }
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception) { }
 
         return installed;
@@ -252,8 +293,8 @@ public partial class WorkshopService : IWorkshopService
             collectionTitle = $"Коллекция #{collectionId}";
         }
 
-        // Step 4: Cross-check local installed addons
-        var installedIds = ScanInstalledWorkshopIds(gmodPath);
+        // Step 4: Cross-check local installed addons asynchronously
+        var installedIds = await ScanInstalledWorkshopIdsAsync(gmodPath, ct);
         var built = new List<WorkshopAddonItem>(childIds.Count);
         long totalSize = 0;
         int installedCount = 0;

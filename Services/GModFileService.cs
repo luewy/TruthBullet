@@ -2,19 +2,24 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Win32;
 using TruthBullet.Models;
 
 namespace TruthBullet.Services;
 
 public interface IGModFileService
 {
+    string? DetectSteamRoot();
+    IReadOnlyList<string> GetSteamLibraryPaths();
     string? DetectGModPath();
     bool IsValidGModPath(string? gmodPath);
     Task<long> CalculateCacheSizeAsync(string gmodPath, CancellationToken ct = default);
     Task<CacheClearResult> ClearCacheAsync(string gmodPath, CancellationToken ct = default);
     ConsoleLogResult GetLastServerIpFromConsoleLog(string gmodPath);
+    Task<ConsoleLogResult> GetLastServerIpFromConsoleLogAsync(string gmodPath, CancellationToken ct = default);
     OperationResult OpenGModFolder(string gmodPath);
     OperationResult WriteGModSettingsConfig(string gmodPath, GModGameSettings settings);
+    OperationResult SyncAutoExecConfig(string gmodPath, bool enabled);
     string BuildGModConfigContent(GModGameSettings settings);
     string BuildEffectiveLaunchArguments(string? baseArgs, GModGameSettings settings, bool configWritten);
     string FormatBytes(long bytes);
@@ -22,7 +27,10 @@ public interface IGModFileService
 
 public partial class GModFileService : IGModFileService
 {
-    private const long MaxLogTailBytes = 2 * 1024 * 1024; // 2 MB
+    private const long MaxLogTailBytes = 4 * 1024 * 1024; // 4 MB tail limit
+    private const string AutoExecStartMarker = "// [TruthBullet-AutoExec-Start]";
+    private const string AutoExecEndMarker = "// [TruthBullet-AutoExec-End]";
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     private static readonly string[] WindowsSteamSubPaths =
     [
@@ -34,31 +42,120 @@ public partial class GModFileService : IGModFileService
         Path.Combine("Program Files", "Steam")
     ];
 
+    public string? DetectSteamRoot()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            foreach (var candidate in GetWindowsSteamRegistryRoots())
+            {
+                if (IsExistingDirectory(candidate))
+                    return candidate;
+            }
+
+            var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string[] standard =
+            [
+                !string.IsNullOrWhiteSpace(pf86) ? Path.Combine(pf86, "Steam") : string.Empty,
+                !string.IsNullOrWhiteSpace(pf) ? Path.Combine(pf, "Steam") : string.Empty
+            ];
+
+            foreach (var path in standard)
+            {
+                if (IsExistingDirectory(path))
+                    return path;
+            }
+
+            try
+            {
+                foreach (var drive in DriveInfo.GetDrives())
+                {
+                    if (!drive.IsReady || drive.DriveType != DriveType.Fixed)
+                        continue;
+
+                    var candidate = Path.Combine(drive.RootDirectory.FullName, "Steam");
+                    if (IsExistingDirectory(candidate))
+                        return candidate;
+                }
+            }
+            catch
+            {
+                // Ignore inaccessible drives.
+            }
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrWhiteSpace(userProfile))
+            {
+                var steamRoot = Path.Combine(userProfile, "Library", "Application Support", "Steam");
+                if (IsExistingDirectory(steamRoot))
+                    return steamRoot;
+            }
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrWhiteSpace(userProfile))
+            {
+                foreach (var candidate in GetLinuxSteamCandidateRoots(userProfile))
+                {
+                    if (IsExistingDirectory(candidate))
+                        return candidate;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public IReadOnlyList<string> GetSteamLibraryPaths()
+    {
+        var seen = new HashSet<string>(
+            OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        var libraries = new List<string>();
+
+        void AddIfValid(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return;
+
+            try
+            {
+                var normalized = NormalizePath(path);
+                if (IsExistingDirectory(normalized) && seen.Add(normalized))
+                {
+                    libraries.Add(normalized);
+                }
+            }
+            catch
+            {
+                // Ignore malformed paths.
+            }
+        }
+
+        var roots = GetCandidateSteamRoots();
+        foreach (var root in roots)
+        {
+            AddIfValid(root);
+            foreach (var vdfLib in ParseLibraryFoldersVdf(root))
+            {
+                AddIfValid(vdfLib);
+            }
+        }
+
+        return libraries;
+    }
+
     public string? DetectGModPath()
     {
-        var candidateSteamRoots = new List<string>();
+        var libraries = GetSteamLibraryPaths();
+        var hit = FindGModInSteamRoots(libraries);
+        if (hit is not null)
+            return hit;
 
         if (OperatingSystem.IsWindows())
         {
-            var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-            var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-
-            if (!string.IsNullOrWhiteSpace(programFilesX86))
-                candidateSteamRoots.Add(Path.Combine(programFilesX86, "Steam"));
-            if (!string.IsNullOrWhiteSpace(programFiles))
-                candidateSteamRoots.Add(Path.Combine(programFiles, "Steam"));
-
-            var directHit = FindGModInSteamRoots(candidateSteamRoots);
-            if (directHit is not null)
-                return directHit;
-
-            foreach (var root in candidateSteamRoots.ToArray())
-            {
-                var fromVdf = FindGModFromLibraryFoldersVdf(root);
-                if (fromVdf is not null)
-                    return fromVdf;
-            }
-
             try
             {
                 foreach (var drive in DriveInfo.GetDrives())
@@ -85,43 +182,6 @@ public partial class GModFileService : IGModFileService
             catch
             {
                 // Ignore inaccessible drives during auto-detection.
-            }
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (!string.IsNullOrWhiteSpace(userProfile))
-            {
-                var steamRoot = Path.Combine(userProfile, "Library", "Application Support", "Steam");
-                candidateSteamRoots.Add(steamRoot);
-
-                var directHit = FindGModInSteamRoots(candidateSteamRoots);
-                if (directHit is not null)
-                    return directHit;
-
-                var fromVdf = FindGModFromLibraryFoldersVdf(steamRoot);
-                if (fromVdf is not null)
-                    return fromVdf;
-            }
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (!string.IsNullOrWhiteSpace(userProfile))
-            {
-                candidateSteamRoots.Add(Path.Combine(userProfile, ".local", "share", "Steam"));
-                candidateSteamRoots.Add(Path.Combine(userProfile, ".steam", "steam"));
-
-                var directHit = FindGModInSteamRoots(candidateSteamRoots);
-                if (directHit is not null)
-                    return directHit;
-
-                foreach (var root in candidateSteamRoots)
-                {
-                    var fromVdf = FindGModFromLibraryFoldersVdf(root);
-                    if (fromVdf is not null)
-                        return fromVdf;
-                }
             }
         }
 
@@ -229,6 +289,9 @@ public partial class GModFileService : IGModFileService
         }, ct);
     }
 
+    public Task<ConsoleLogResult> GetLastServerIpFromConsoleLogAsync(string gmodPath, CancellationToken ct = default)
+        => Task.Run(() => GetLastServerIpFromConsoleLog(gmodPath), ct);
+
     public ConsoleLogResult GetLastServerIpFromConsoleLog(string gmodPath)
     {
         if (!IsValidGModPath(gmodPath))
@@ -258,33 +321,30 @@ public partial class GModFileService : IGModFileService
                 return new ConsoleLogResult(false, null, "Файл console.log пуст.");
             }
 
-            string? found = null;
-
+            string tailContent;
             if (stream.Length > MaxLogTailBytes)
             {
                 stream.Seek(-MaxLogTailBytes, SeekOrigin.End);
-                using var tailReader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 8192, leaveOpen: true);
-                found = FindLastServerAddress(tailReader.ReadToEnd());
-
-                if (found is null)
-                {
-                    stream.Seek(0, SeekOrigin.Begin);
-                    using var fullReader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 8192, leaveOpen: true);
-                    found = FindLastServerAddress(fullReader.ReadToEnd());
-                }
+                using var tailReader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 8192, leaveOpen: true);
+                // Discard the first potentially truncated line after seeking mid-file.
+                _ = tailReader.ReadLine();
+                tailContent = tailReader.ReadToEnd();
             }
             else
             {
                 using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-                found = FindLastServerAddress(reader.ReadToEnd());
+                tailContent = reader.ReadToEnd();
             }
 
+            var found = FindLastServerAddress(tailContent);
             if (found is null)
             {
                 return new ConsoleLogResult(
                     false,
                     null,
-                    "В console.log пока нет записей подключения к серверам.");
+                    stream.Length > MaxLogTailBytes
+                        ? "В последних 4 МБ console.log нет записей подключения к серверам."
+                        : "В console.log пока нет записей подключения к серверам.");
             }
 
             return new ConsoleLogResult(true, found, $"Найден последний адрес из console.log: {found}");
@@ -419,6 +479,13 @@ public partial class GModFileService : IGModFileService
         else
         {
             sb.AppendLine("gmod_mcore_test \"0\"");
+            sb.AppendLine("mat_queue_mode \"-1\"");
+            sb.AppendLine("cl_threaded_bone_setup \"0\"");
+            sb.AppendLine("r_queued_ropes \"1\"");
+            sb.AppendLine("studio_queue_mode \"1\"");
+            sb.AppendLine("r_threaded_particles \"1\"");
+            sb.AppendLine("r_threaded_renderables \"0\"");
+            sb.AppendLine("r_threaded_client_shadow_manager \"0\"");
         }
 
         sb.AppendLine($"sensitivity \"{sens}\"");
@@ -475,11 +542,22 @@ public partial class GModFileService : IGModFileService
             Directory.CreateDirectory(cfgDir);
 
             var cfgPath = Path.Combine(cfgDir, "truthbullet.cfg");
-            File.WriteAllText(cfgPath, BuildGModConfigContent(settings), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.WriteAllText(cfgPath, BuildGModConfigContent(settings), Utf8NoBom);
+
+            var autoExecResult = SyncAutoExecConfig(gmodPath, settings.ApplyGameConfig);
+            if (!autoExecResult.Success)
+            {
+                return new OperationResult(
+                    true,
+                    $"truthbullet.cfg обновлён, но autoexec.cfg не синхронизирован: {autoExecResult.Message}",
+                    StatusSeverity.Warning);
+            }
 
             return new OperationResult(
                 true,
-                "Конфиг garrysmod/cfg/truthbullet.cfg обновлён.",
+                settings.ApplyGameConfig
+                    ? "Конфиг truthbullet.cfg и подключение в autoexec.cfg обновлены."
+                    : "Конфиг garrysmod/cfg/truthbullet.cfg обновлён.",
                 StatusSeverity.Success);
         }
         catch (Exception ex)
@@ -487,6 +565,66 @@ public partial class GModFileService : IGModFileService
             return new OperationResult(
                 false,
                 $"Не удалось записать truthbullet.cfg: {ex.Message}",
+                StatusSeverity.Error);
+        }
+    }
+
+    public OperationResult SyncAutoExecConfig(string gmodPath, bool enabled)
+    {
+        if (!IsValidGModPath(gmodPath))
+        {
+            return new OperationResult(
+                false,
+                "Папка Garry's Mod не найдена — autoexec.cfg не изменён.",
+                StatusSeverity.Warning);
+        }
+
+        try
+        {
+            var cfgDir = Path.Combine(gmodPath.Trim(), "garrysmod", "cfg");
+            Directory.CreateDirectory(cfgDir);
+            var autoExecPath = Path.Combine(cfgDir, "autoexec.cfg");
+
+            var existing = File.Exists(autoExecPath)
+                ? File.ReadAllText(autoExecPath, Utf8NoBom)
+                : string.Empty;
+
+            var cleaned = RemoveMarkedBlock(existing, AutoExecStartMarker, AutoExecEndMarker);
+
+            if (!enabled)
+            {
+                if (cleaned is not null)
+                {
+                    File.WriteAllText(autoExecPath, cleaned, Utf8NoBom);
+                }
+
+                return new OperationResult(
+                    true,
+                    "Автозагрузка truthbullet.cfg убрана из autoexec.cfg.",
+                    StatusSeverity.Info);
+            }
+
+            var block = $"{AutoExecStartMarker}\nexec truthbullet.cfg\n{AutoExecEndMarker}\n";
+            var baseContent = (cleaned ?? existing).TrimEnd('\r', '\n');
+            var updated = string.IsNullOrEmpty(baseContent)
+                ? block
+                : baseContent + "\n\n" + block;
+
+            if (!string.Equals(existing, updated, StringComparison.Ordinal))
+            {
+                File.WriteAllText(autoExecPath, updated, Utf8NoBom);
+            }
+
+            return new OperationResult(
+                true,
+                "Подключение truthbullet.cfg добавлено в garrysmod/cfg/autoexec.cfg.",
+                StatusSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            return new OperationResult(
+                false,
+                $"Не удалось обновить autoexec.cfg: {ex.Message}",
                 StatusSeverity.Error);
         }
     }
@@ -567,32 +705,230 @@ public partial class GModFileService : IGModFileService
 
     private string? FindGModFromLibraryFoldersVdf(string steamRoot)
     {
-        var vdfPath = Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
-        if (!File.Exists(vdfPath))
-            return null;
+        foreach (var rawPath in ParseLibraryFoldersVdf(steamRoot))
+        {
+            var candidate = Path.Combine(rawPath, "steamapps", "common", "GarrysMod");
+            if (IsValidGModPath(candidate))
+                return candidate;
+        }
+
+        return null;
+    }
+
+    private static IReadOnlyList<string> ParseLibraryFoldersVdf(string steamRoot)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(
+            OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+        string[] vdfCandidates =
+        [
+            Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf"),
+            Path.Combine(steamRoot, "config", "libraryfolders.vdf")
+        ];
+
+        foreach (var vdfPath in vdfCandidates)
+        {
+            if (!File.Exists(vdfPath))
+                continue;
+
+            try
+            {
+                var content = File.ReadAllText(vdfPath);
+
+                foreach (Match match in VdfPathRegex().Matches(content))
+                {
+                    AddVdfCandidate(match.Groups[1].Value, result, seen);
+                }
+
+                // Legacy libraryfolders.vdf format: "1" "D:\\SteamLibrary"
+                foreach (Match match in VdfLegacyPathRegex().Matches(content))
+                {
+                    AddVdfCandidate(match.Groups[1].Value, result, seen);
+                }
+            }
+            catch
+            {
+                // Ignore malformed or unreadable libraryfolders.vdf.
+            }
+        }
+
+        return result;
+    }
+
+    private static void AddVdfCandidate(string raw, List<string> result, HashSet<string> seen)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return;
+
+        var unescaped = OperatingSystem.IsWindows()
+            ? raw.Replace(@"\\", @"\")
+            : raw.Replace(@"\\", @"/");
 
         try
         {
-            var content = File.ReadAllText(vdfPath);
-            var matches = VdfPathRegex().Matches(content);
-
-            foreach (Match match in matches)
+            var normalized = NormalizePath(unescaped);
+            if (seen.Add(normalized))
             {
-                var rawPath = match.Groups[1].Value.Replace(@"\\", @"\");
-                if (string.IsNullOrWhiteSpace(rawPath))
-                    continue;
-
-                var candidate = Path.Combine(rawPath, "steamapps", "common", "GarrysMod");
-                if (IsValidGModPath(candidate))
-                    return candidate;
+                result.Add(normalized);
             }
         }
         catch
         {
-            // Ignore malformed or unreadable libraryfolders.vdf.
+            // Ignore malformed path entry.
+        }
+    }
+
+    private List<string> GetCandidateSteamRoots()
+    {
+        var roots = new List<string>();
+
+        if (OperatingSystem.IsWindows())
+        {
+            roots.AddRange(GetWindowsSteamRegistryRoots());
+
+            var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            if (!string.IsNullOrWhiteSpace(pf86))
+                roots.Add(Path.Combine(pf86, "Steam"));
+            if (!string.IsNullOrWhiteSpace(pf))
+                roots.Add(Path.Combine(pf, "Steam"));
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrWhiteSpace(userProfile))
+                roots.Add(Path.Combine(userProfile, "Library", "Application Support", "Steam"));
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrWhiteSpace(userProfile))
+                roots.AddRange(GetLinuxSteamCandidateRoots(userProfile));
         }
 
-        return null;
+        return roots;
+    }
+
+    private static IEnumerable<string> GetLinuxSteamCandidateRoots(string userProfile)
+    {
+        yield return Path.Combine(userProfile, ".local", "share", "Steam");
+        yield return Path.Combine(userProfile, ".steam", "steam");
+        yield return Path.Combine(userProfile, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam");
+        yield return Path.Combine(userProfile, ".var", "app", "com.valvesoftware.Steam", ".steam", "steam");
+        yield return Path.Combine(userProfile, "snap", "steam", "common", ".local", "share", "Steam");
+    }
+
+    private static IEnumerable<string> GetWindowsSteamRegistryRoots()
+    {
+        if (!OperatingSystem.IsWindows())
+            yield break;
+
+        string?[] candidates =
+        [
+            ReadRegistryString(Registry.CurrentUser, @"Software\Valve\Steam", "SteamPath"),
+            GetParentDirectory(ReadRegistryString(Registry.CurrentUser, @"Software\Valve\Steam", "SteamExe")),
+            ReadRegistryString(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+            ReadRegistryString(Registry.LocalMachine, @"SOFTWARE\Valve\Steam", "InstallPath")
+        ];
+
+        foreach (var raw in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                continue;
+
+            string? normalized = null;
+            try
+            {
+                normalized = NormalizePath(raw);
+            }
+            catch
+            {
+                // Ignore invalid registry path.
+            }
+
+            if (!string.IsNullOrEmpty(normalized))
+                yield return normalized;
+        }
+    }
+
+    private static string? ReadRegistryString(RegistryKey root, string subKey, string valueName)
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        try
+        {
+            using var key = root.OpenSubKey(subKey);
+            return key?.GetValue(valueName) as string;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? GetParentDirectory(string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+            return null;
+
+        try
+        {
+            return Path.GetDirectoryName(NormalizePath(filePath));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string NormalizePath(string path)
+    {
+        var trimmed = path.Trim().Trim('"');
+        if (OperatingSystem.IsWindows())
+        {
+            trimmed = trimmed.Replace('/', '\\');
+        }
+
+        return Path.GetFullPath(trimmed);
+    }
+
+    private static bool IsExistingDirectory(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return false;
+
+        try
+        {
+            return Directory.Exists(path);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string? RemoveMarkedBlock(string content, string startMarker, string endMarker)
+    {
+        var startIdx = content.IndexOf(startMarker, StringComparison.Ordinal);
+        if (startIdx < 0)
+            return null;
+
+        var endIdx = content.IndexOf(endMarker, startIdx, StringComparison.Ordinal);
+        if (endIdx < 0)
+            return null;
+
+        endIdx += endMarker.Length;
+        var before = content[..startIdx].TrimEnd('\r', '\n');
+        var after = content[endIdx..].TrimStart('\r', '\n');
+
+        if (string.IsNullOrEmpty(before))
+            return string.IsNullOrEmpty(after) ? string.Empty : after;
+
+        return string.IsNullOrEmpty(after)
+            ? before + "\n"
+            : before + "\n\n" + after;
     }
 
     private static long GetDirectorySizeSafe(string rootDir, CancellationToken ct)
@@ -737,6 +1073,9 @@ public partial class GModFileService : IGModFileService
 
     [GeneratedRegex("\"path\"\\s+\"([^\"]+)\"", RegexOptions.IgnoreCase)]
     private static partial Regex VdfPathRegex();
+
+    [GeneratedRegex("\"\\d+\"\\s+\"([A-Za-z]:\\\\[^\"]+|/[^\"]+)\"", RegexOptions.IgnoreCase)]
+    private static partial Regex VdfLegacyPathRegex();
 
     [GeneratedRegex(
         @"(?:Connecting to|Retrying connection to|Retrying public\(|Connection failed(?: after \d+ retries)?(?:\s*[-:]?\s*|\s+to\s+)|Connected to|(?<!\w)connect\s+)\s*(?<ip>(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}):(?<port>\d{1,5})\b",

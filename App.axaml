@@ -5,14 +5,6 @@
              x:Class="TruthBullet.App"
              RequestedThemeVariant="Dark">
 
-  <Application.Resources>
-    <ResourceDictionary>
-      <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="avares://TruthBullet/Styles/DefaultPalette.axaml" />
-      </ResourceDictionary.MergedDictionaries>
-    </ResourceDictionary>
-  </Application.Resources>
-
   <Application.DataTemplates>
     <DataTemplate DataType="vm:ServersViewModel">
       <views:ServersView />
@@ -28,7 +20,7 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
-    <StyleInclude Source="avares://TruthBullet/Styles/Theme.axaml" />
+    <StyleInclude Source="avares://TruthBullet/Styles/Styles.axaml" />
   </Application.Styles>
 
 </Application>

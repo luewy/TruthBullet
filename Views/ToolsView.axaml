@@ -33,7 +33,7 @@
                     Margin="14,0,0,0"
                     Padding="10,5">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Classes="mono" Text="АДДОНЫ:" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="mono" Text="АДДОНЫ:" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
                 <TextBlock Classes="mono"
                            Text="{Binding WorkshopInstalledText}"
                            FontSize="12"
@@ -44,9 +44,10 @@
             </Border>
           </Grid>
 
-          <TextBox Text="{Binding WorkshopCollectionInput}"
+          <TextBox Classes="input"
+                   Text="{Binding WorkshopCollectionInput}"
                    Watermark="Ссылка или ID коллекции Steam Workshop..."
-                   FontSize="12.5"
+                   FontSize="12"
                    Padding="10,8" />
 
           <WrapPanel Orientation="Horizontal">
@@ -76,7 +77,7 @@
                   Padding="12,10">
             <StackPanel Spacing="6">
               <TextBlock Text="{Binding WorkshopCollectionTitle}"
-                         FontSize="12.5"
+                         FontSize="13"
                          FontWeight="SemiBold"
                          Foreground="{DynamicResource TextPrimaryBrush}"
                          TextTrimming="CharacterEllipsis" />
@@ -143,14 +144,14 @@
                       <TextBlock Grid.Column="2"
                                  Classes="mono"
                                  Text="{Binding FileSizeDisplay}"
-                                 FontSize="10.5"
+                                 FontSize="11"
                                  Foreground="{DynamicResource TextMutedBrush}"
                                  VerticalAlignment="Center"
                                  Margin="0,0,10,0" />
                       <TextBlock Grid.Column="3"
                                  Classes="mono"
                                  Text="{Binding StatusText}"
-                                 FontSize="10.5"
+                                 FontSize="11"
                                  Foreground="{DynamicResource TextSecondaryBrush}"
                                  VerticalAlignment="Center" />
                     </Grid>
@@ -212,7 +213,7 @@
 
             <Border Grid.Column="1" Classes="badge-mono" VerticalAlignment="Top" Margin="14,0,0,0" Padding="10,5">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Classes="mono" Text="КЕШ:" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="mono" Text="КЕШ:" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
                 <TextBlock Classes="mono"
                            Text="{Binding CacheSizeText}"
                            FontSize="12"
@@ -257,7 +258,7 @@
                     Padding="10,7">
               <TextBlock Classes="mono"
                          Text="{Binding GModPathDisplay}"
-                         FontSize="11.5"
+                         FontSize="11"
                          Foreground="{DynamicResource TextSecondaryBrush}"
                          TextWrapping="Wrap" />
             </Border>

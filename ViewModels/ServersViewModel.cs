@@ -41,6 +41,17 @@ public partial class ServersViewModel : ViewModelBase
     private List<ServerEntry> _localConfiguredServers = [];
     private List<ServerEntry> _allServers = [];
     private bool _hasManualSelection;
+    private CancellationTokenSource? _refreshCts;
+    private CancellationTokenSource? _consoleLogCts;
+    private CancellationTokenSource? _launchCooldownCts;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateBadgeText))]
+    [NotifyPropertyChangedFor(nameof(PlayButtonText))]
+    [NotifyPropertyChangedFor(nameof(IsLaunchBusy))]
+    [NotifyCanExecuteChangedFor(nameof(PlaySelectedServerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReconnectLastIpCommand))]
+    private LauncherState _launcherState = LauncherState.Ready;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedServerName))]
@@ -77,6 +88,7 @@ public partial class ServersViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshServersCommand))]
+    [NotifyPropertyChangedFor(nameof(StateBadgeText))]
     private bool _isLoadingServers;
 
     [ObservableProperty]
@@ -117,6 +129,25 @@ public partial class ServersViewModel : ViewModelBase
     public ObservableCollection<CategoryFilterItem> Categories { get; } = [];
 
     public bool HasServers => Servers.Count > 0;
+    public bool IsLaunchBusy => LauncherState is LauncherState.PreparingConfig or LauncherState.Launching;
+
+    public string StateBadgeText => LauncherState switch
+    {
+        LauncherState.MissingGamePath => "УКАЖИТЕ ПУТЬ",
+        LauncherState.QueryingServers => "ОПРОС UDP",
+        LauncherState.PreparingConfig => "ПОДГОТОВКА",
+        LauncherState.Launching => "ЗАПУСК...",
+        LauncherState.GameRunning => "В ИГРЕ",
+        _ => IsLoadingServers ? "ОПРОС UDP" : "ГОТОВ"
+    };
+
+    public string PlayButtonText => LauncherState switch
+    {
+        LauncherState.PreparingConfig or LauncherState.Launching => "Запуск...",
+        LauncherState.GameRunning => "Подключиться",
+        _ => "Играть"
+    };
+
     public string SelectedServerName => SelectedServer?.Name ?? "Сервер не выбран";
     public string SelectedServerAddress => SelectedServer?.Address ?? string.Empty;
     public string SelectedServerMap => SelectedServer?.Map ?? string.Empty;
@@ -135,9 +166,34 @@ public partial class ServersViewModel : ViewModelBase
         ? $"{TotalPlayersOnline} / {TotalMaxPlayers}"
         : $"{_allServers.Count} серв.";
 
+    partial void OnSelectedServerChanged(ServerEntry? oldValue, ServerEntry? newValue)
+    {
+        if (oldValue is not null)
+            oldValue.IsSelected = false;
+
+        if (newValue is not null)
+            newValue.IsSelected = true;
+    }
+
+    public void UpdateSystemPaths(string gmodPath, string launchArguments)
+    {
+        _gmodPath = (gmodPath ?? string.Empty).Trim();
+        _launchArguments = (launchArguments ?? string.Empty).Trim();
+        LaunchArgsSummary = string.IsNullOrWhiteSpace(_launchArguments)
+            ? "Без дополнительных параметров"
+            : _launchArguments;
+
+        if (!IsLaunchBusy)
+        {
+            LauncherState = ComputeIdleState();
+        }
+
+        _ = RefreshConsoleLogInternalAsync(announceStatus: false);
+    }
+
     public void ReloadFromConfig(LauncherConfig config)
     {
-        _gmodPath = config.GModPath ?? string.Empty;
+        _gmodPath = (config.GModPath ?? string.Empty).Trim();
         _launchArguments = (config.LaunchArguments ?? string.Empty).Trim();
         _accentColorHex = string.IsNullOrWhiteSpace(config.AccentColorHex)
             ? LauncherConfig.DefaultAccentColorHex
@@ -158,18 +214,36 @@ public partial class ServersViewModel : ViewModelBase
             ApplyFilterAndSort();
         }
 
-        RefreshConsoleLogInternal(announceStatus: false);
+        if (!IsLaunchBusy)
+        {
+            LauncherState = ComputeIdleState();
+        }
+
+        _ = RefreshConsoleLogInternalAsync(announceStatus: false);
     }
 
     [RelayCommand(CanExecute = nameof(CanRefreshServers))]
     private async Task RefreshServersAsync()
     {
+        _refreshCts?.Cancel();
+        _refreshCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _refreshCts = cts;
+
         IsLoadingServers = true;
+        if (!IsLaunchBusy)
+        {
+            LauncherState = LauncherState.QueryingServers;
+        }
         ServerSourceLabel = "Опрос UDP...";
 
         try
         {
-            var result = await _serverListService.QueryServersAsync(_localConfiguredServers);
+            var snapshot = _localConfiguredServers.ToList();
+            var result = await _serverListService.QueryServersAsync(snapshot, cts.Token);
+            if (cts.IsCancellationRequested)
+                return;
+
             _allServers = result.Servers.ToList();
             HasLiveQueryData = result.RespondingCount > 0;
             ServerSourceLabel = result.RespondingCount > 0
@@ -181,9 +255,20 @@ public partial class ServersViewModel : ViewModelBase
             _setStatus(result.StatusMessage, result.Severity);
             _onServersUpdated?.Invoke();
         }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer refresh call.
+        }
         finally
         {
-            IsLoadingServers = false;
+            if (ReferenceEquals(_refreshCts, cts))
+            {
+                IsLoadingServers = false;
+                if (!IsLaunchBusy)
+                {
+                    LauncherState = ComputeIdleState();
+                }
+            }
         }
     }
 
@@ -214,7 +299,7 @@ public partial class ServersViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(CanPlaySelectedServer))]
-    private void PlaySelectedServer()
+    private async Task PlaySelectedServerAsync()
     {
         var target = SelectedServer;
 
@@ -228,7 +313,7 @@ public partial class ServersViewModel : ViewModelBase
             }
         }
 
-        PlayServer(target);
+        await PlayServerAsync(target);
     }
 
     public void UpdateGameSettings(GModGameSettings settings)
@@ -248,32 +333,119 @@ public partial class ServersViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void PlayServer(ServerEntry? server)
+    private async Task PlayServerAsync(ServerEntry? server)
     {
         if (server is null)
             return;
 
         SelectedServer = server;
-        PrepareAndLaunch(server.Address);
+        await PrepareAndLaunchAsync(server.Address);
     }
 
-    private void PrepareAndLaunch(string address)
+    private async Task PrepareAndLaunchAsync(string address)
     {
-        var effectiveArgs = _launchArguments;
+        if (IsLaunchBusy)
+            return;
 
-        if (_syncInGameEscMenu && _fileService.IsValidGModPath(_gmodPath))
+        LauncherState = LauncherState.PreparingConfig;
+
+        var gmodPath = _gmodPath;
+        var launchArgs = _launchArguments;
+        var accentHex = _accentColorHex;
+        var syncMenu = _syncInGameEscMenu;
+        var useDirect = _useDirectSteamConnect;
+        var gameSettings = _gameSettings;
+
+        OperationResult launchResult;
+        string? configWarning = null;
+
+        try
         {
-            _menuService.InstallOrUpdate(_gmodPath, _accentColorHex);
+            (launchResult, configWarning) = await Task.Run(() =>
+            {
+                var effectiveArgs = launchArgs;
+                string? warning = null;
+
+                if (syncMenu)
+                {
+                    if (_fileService.IsValidGModPath(gmodPath))
+                    {
+                        var menuRes = _menuService.InstallOrUpdate(gmodPath, accentHex);
+                        if (!menuRes.Success)
+                        {
+                            warning = menuRes.Message;
+                        }
+                    }
+                    else
+                    {
+                        warning = "Esc-меню не обновлено: путь к Garry's Mod не указан или неверен.";
+                    }
+                }
+
+                if (gameSettings.ApplyGameConfig)
+                {
+                    var cfgResult = _fileService.WriteGModSettingsConfig(gmodPath, gameSettings);
+                    if (!cfgResult.Success)
+                    {
+                        warning = warning is null
+                            ? cfgResult.Message
+                            : $"{warning} {cfgResult.Message}";
+                    }
+
+                    effectiveArgs = _fileService.BuildEffectiveLaunchArguments(launchArgs, gameSettings, cfgResult.Success);
+                }
+                else if (_fileService.IsValidGModPath(gmodPath))
+                {
+                    // Ensure stale truthbullet.cfg include is removed from autoexec.cfg when disabled.
+                    _ = _fileService.SyncAutoExecConfig(gmodPath, enabled: false);
+                }
+
+                var res = _steamLauncherService.LaunchServer(address, effectiveArgs, gmodPath, useDirect);
+                return (res, warning);
+            });
+        }
+        catch (Exception ex)
+        {
+            LauncherState = ComputeIdleState();
+            _setStatus($"Ошибка при запуске Garry's Mod: {ex.Message}", StatusSeverity.Error);
+            return;
         }
 
-        if (_gameSettings.ApplyGameConfig)
+        if (!launchResult.Success)
         {
-            var cfgResult = _fileService.WriteGModSettingsConfig(_gmodPath, _gameSettings);
-            effectiveArgs = _fileService.BuildEffectiveLaunchArguments(_launchArguments, _gameSettings, cfgResult.Success);
+            LauncherState = ComputeIdleState();
+            _setStatus(launchResult.Message, launchResult.Severity);
+            return;
         }
 
-        var result = _steamLauncherService.LaunchServer(address, effectiveArgs, _gmodPath, _useDirectSteamConnect);
-        _setStatus(result.Message, result.Severity);
+        if (!string.IsNullOrWhiteSpace(configWarning))
+        {
+            _setStatus($"{launchResult.Message} ({configWarning})", StatusSeverity.Warning);
+        }
+        else
+        {
+            _setStatus(launchResult.Message, launchResult.Severity);
+        }
+
+        LauncherState = LauncherState.Launching;
+
+        _launchCooldownCts?.Cancel();
+        _launchCooldownCts?.Dispose();
+        var cooldownCts = new CancellationTokenSource();
+        _launchCooldownCts = cooldownCts;
+
+        try
+        {
+            await Task.Delay(2800, cooldownCts.Token);
+            if (!cooldownCts.IsCancellationRequested)
+            {
+                LauncherState = ComputeIdleState();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded.
+        }
     }
 
     [RelayCommand]
@@ -296,20 +468,17 @@ public partial class ServersViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasLastIp))]
-    private void ReconnectLastIp()
+    [RelayCommand(CanExecute = nameof(CanReconnectLastIp))]
+    private async Task ReconnectLastIpAsync()
     {
         if (string.IsNullOrWhiteSpace(LastFoundIp))
             return;
 
-        PrepareAndLaunch(LastFoundIp);
+        await PrepareAndLaunchAsync(LastFoundIp);
     }
 
     [RelayCommand]
-    private void RefreshConsoleLog()
-    {
-        RefreshConsoleLogInternal(announceStatus: true);
-    }
+    private Task RefreshConsoleLogAsync() => RefreshConsoleLogInternalAsync(announceStatus: true);
 
     [RelayCommand]
     private void LaunchWithoutParams()
@@ -319,7 +488,19 @@ public partial class ServersViewModel : ViewModelBase
     }
 
     private bool CanRefreshServers() => !IsLoadingServers;
-    private bool CanPlaySelectedServer() => SelectedServer is not null;
+    private bool CanPlaySelectedServer() => SelectedServer is not null && !IsLaunchBusy;
+    private bool CanReconnectLastIp() => HasLastIp && !IsLaunchBusy;
+
+    private LauncherState ComputeIdleState()
+    {
+        if (_steamLauncherService.IsGameRunning())
+            return LauncherState.GameRunning;
+
+        if (!_fileService.IsValidGModPath(_gmodPath))
+            return LauncherState.MissingGamePath;
+
+        return IsLoadingServers ? LauncherState.QueryingServers : LauncherState.Ready;
+    }
 
     private void RebuildCategories()
     {
@@ -422,18 +603,34 @@ public partial class ServersViewModel : ViewModelBase
         return bestOpen ?? list[0];
     }
 
-    private void RefreshConsoleLogInternal(bool announceStatus)
+    private async Task RefreshConsoleLogInternalAsync(bool announceStatus)
     {
-        var result = _fileService.GetLastServerIpFromConsoleLog(_gmodPath);
-        HasLastIp = result.Found && !string.IsNullOrWhiteSpace(result.LastAddress);
-        LastFoundIp = result.LastAddress ?? string.Empty;
-        LastIpStatusText = result.Found
-            ? "Последний адрес из garrysmod/console.log"
-            : result.Message;
+        _consoleLogCts?.Cancel();
+        _consoleLogCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _consoleLogCts = cts;
 
-        if (announceStatus)
+        try
         {
-            _setStatus(result.Message, result.Found ? StatusSeverity.Success : StatusSeverity.Warning);
+            var gmodPath = _gmodPath;
+            var result = await _fileService.GetLastServerIpFromConsoleLogAsync(gmodPath, cts.Token);
+            if (cts.IsCancellationRequested)
+                return;
+
+            HasLastIp = result.Found && !string.IsNullOrWhiteSpace(result.LastAddress);
+            LastFoundIp = result.LastAddress ?? string.Empty;
+            LastIpStatusText = result.Found
+                ? "Последний адрес из garrysmod/console.log"
+                : result.Message;
+
+            if (announceStatus)
+            {
+                _setStatus(result.Message, result.Found ? StatusSeverity.Success : StatusSeverity.Warning);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer refresh.
         }
     }
 }
