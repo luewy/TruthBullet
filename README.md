@@ -28,8 +28,18 @@
 - **Сборка и подпись:** готовый билд сейчас собран только под **Windows x64** (код под macOS готов, но не проверялся). Нет цифровой подписи, поэтому Windows SmartScreen может показать предупреждение при первом запуске.
 
 ## Скриншоты
-<img width="732" height="546" alt="Список серверов" src="https://github.com/user-attachments/assets/e9339c5d-3a09-41bb-a6f2-6cb81a2bb900" />
-<img width="800" height="606" alt="Инструменты" src="https://github.com/user-attachments/assets/0133bb51-ebca-4d9e-b089-6274c8bd2b9c" />
+## Скриншоты
+<table>
+  <tr>
+    <td><img alt="Список серверов" src="https://github.com/user-attachments/assets/e9339c5d-3a09-41bb-a6f2-6cb81a2bb900" /></td>
+    <td><img alt="Инструменты" src="https://github.com/user-attachments/assets/0133bb51-ebca-4d9e-b089-6274c8bd2b9c" /></td>
+  </tr>
+  <tr>
+    <td><img alt="image" src="https://github.com/user-attachments/assets/be75f084-e03b-4d9d-a64c-2fdf5369c66f" /></td>
+    <td><img alt="image" src="https://github.com/user-attachments/assets/9e0ce85a-6fb7-4667-9b6c-05181bcdab46" /></td>
+  </tr>
+</table>
+
 
 ## Скачать
 Готовая сборка (Windows x64) — в разделе **[Releases](../../releases)**.
