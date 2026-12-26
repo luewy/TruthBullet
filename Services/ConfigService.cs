@@ -80,6 +80,11 @@ public class ConfigService : IConfigService
             }
 
             config.LaunchArguments ??= LauncherConfig.DefaultLaunchArguments;
+            if (string.Equals(config.LaunchArguments.Trim(), "+clientport 27006 -novid -condebug", StringComparison.OrdinalIgnoreCase))
+            {
+                config.LaunchArguments = LauncherConfig.DefaultLaunchArguments;
+                needsSave = true;
+            }
             config.ServerListUrl = string.IsNullOrWhiteSpace(config.ServerListUrl)
                 ? LauncherConfig.DefaultServerListUrl
                 : config.ServerListUrl.Trim();

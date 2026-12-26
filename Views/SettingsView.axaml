@@ -726,6 +726,28 @@
             <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
 
             <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Прямой вход (steam://connect/)|Включайте, если Steam зависает или бесконечно грузит запуск с параметрами. Подключается напрямую без дополнительных аргументов.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Прямой вход (steam://connect/)" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleUseDirectSteamConnectCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding UseDirectSteamConnectText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !UseDirectSteamConnect}" />
+                      <Border Classes="step-dash" Classes.active="{Binding UseDirectSteamConnect}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleUseDirectSteamConnectCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
                     Tag="Параметры запуска|-condebug включает запись console.log, +clientport 27006 снижает риск ошибок входа.">
               <StackPanel Spacing="8">
                 <Grid ColumnDefinitions="*,Auto">

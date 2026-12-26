@@ -38,7 +38,7 @@ public class GModGameSettings
 public class LauncherConfig
 {
     public const int CurrentConfigVersion = 2;
-    public const string DefaultLaunchArguments = "+clientport 27006 -novid -condebug";
+    public const string DefaultLaunchArguments = "-novid -condebug +clientport 27006";
     public const string DefaultServerListUrl = "https://shinri-trial.ru/servers";
     public const string DefaultWorkshopCollectionUrl = "https://steamcommunity.com/sharedfiles/filedetails/?id=3863638287";
     public const string DefaultDiscordLargeImageKey = "truthbullet";
@@ -54,6 +54,7 @@ public class LauncherConfig
     public int ConfigVersion { get; set; } = CurrentConfigVersion;
     public string GModPath { get; set; } = string.Empty;
     public string LaunchArguments { get; set; } = DefaultLaunchArguments;
+    public bool UseDirectSteamConnect { get; set; }
     public string ServerListUrl { get; set; } = DefaultServerListUrl;
     public string AccentColorHex { get; set; } = DefaultAccentColorHex;
     public double SurfaceContrast { get; set; } = DefaultSurfaceContrast;

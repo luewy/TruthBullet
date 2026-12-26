@@ -5,7 +5,7 @@ namespace TruthBullet.Services;
 
 public interface ISteamLauncherService
 {
-    OperationResult LaunchServer(string address, string? launchArgs);
+    OperationResult LaunchServer(string address, string? launchArgs, string? gmodPath = null, bool useDirectSteamConnect = false);
     OperationResult LaunchWithoutParameters();
     OperationResult OpenWorkshopCollectionInSteam(string collectionId);
     OperationResult OpenUrlInBrowser(string url);
@@ -15,7 +15,7 @@ public class SteamLauncherService : ISteamLauncherService
 {
     public const int GModAppId = 4000;
 
-    public OperationResult LaunchServer(string address, string? launchArgs)
+    public OperationResult LaunchServer(string address, string? launchArgs, string? gmodPath = null, bool useDirectSteamConnect = false)
     {
         var trimmedAddress = (address ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(trimmedAddress))
@@ -28,18 +28,73 @@ public class SteamLauncherService : ISteamLauncherService
             return new OperationResult(false, $"Некорректный адрес сервера: «{trimmedAddress}».", StatusSeverity.Error);
         }
 
-        var trimmedArgs = (launchArgs ?? string.Empty).Trim();
-        var uri = string.IsNullOrEmpty(trimmedArgs)
-            ? $"steam://rungameid/{GModAppId}//+connect {trimmedAddress}"
-            : $"steam://rungameid/{GModAppId}//+connect {trimmedAddress} {trimmedArgs}";
+        // If GMod is already running or user enabled Direct Connect, use steam://connect/ to avoid Steam hang/dialog.
+        if (useDirectSteamConnect || IsGModRunning())
+        {
+            var connectUri = $"steam://connect/{trimmedAddress}";
+            var directResult = LaunchExternalUri(connectUri, encodeSpacesOnUnix: true);
+            if (!directResult.Success)
+                return directResult;
 
+            return new OperationResult(
+                true,
+                $"Подключение через Steam к {trimmedAddress}...",
+                StatusSeverity.Success);
+        }
+
+        var orderedTokens = BuildOrderedLaunchTokens(launchArgs, trimmedAddress);
+
+        if (OperatingSystem.IsWindows())
+        {
+            var steamExe = FindWindowsSteamExecutable(gmodPath);
+            if (!string.IsNullOrEmpty(steamExe))
+            {
+                try
+                {
+                    var psi = new ProcessStartInfo(steamExe)
+                    {
+                        UseShellExecute = false
+                    };
+                    psi.ArgumentList.Add("-applaunch");
+                    psi.ArgumentList.Add(GModAppId.ToString());
+                    foreach (var token in orderedTokens)
+                    {
+                        psi.ArgumentList.Add(token);
+                    }
+
+                    Process.Start(psi);
+                    return new OperationResult(
+                        true,
+                        $"Запуск Garry's Mod ({trimmedAddress})... Если Steam откроет окно подтверждения — нажмите «Продолжить».",
+                        StatusSeverity.Success);
+                }
+                catch
+                {
+                    // Fall back to Steam URI below.
+                }
+            }
+
+            var joinedWindows = string.Join(' ', orderedTokens);
+            var winUri = $"steam://rungameid/{GModAppId}//{Uri.EscapeDataString(joinedWindows)}";
+            var winFallbackResult = LaunchExternalUri(winUri, encodeSpacesOnUnix: true);
+            if (!winFallbackResult.Success)
+                return winFallbackResult;
+
+            return new OperationResult(
+                true,
+                $"Запуск Garry's Mod ({trimmedAddress})... Если Steam откроет окно подтверждения — нажмите «Продолжить».",
+                StatusSeverity.Success);
+        }
+
+        var joinedUnix = string.Join(' ', orderedTokens);
+        var uri = $"steam://rungameid/{GModAppId}//{joinedUnix}";
         var result = LaunchExternalUri(uri, encodeSpacesOnUnix: true);
         if (!result.Success)
             return result;
 
         return new OperationResult(
             true,
-            $"Запуск Garry's Mod через Steam с подключением к {trimmedAddress}...",
+            $"Запуск Garry's Mod ({trimmedAddress})... Если Steam откроет окно подтверждения — нажмите «Продолжить».",
             StatusSeverity.Success);
     }
 
@@ -89,6 +144,199 @@ public class SteamLauncherService : ISteamLauncherService
             return result;
 
         return new OperationResult(true, "Ссылка открыта в браузере.", StatusSeverity.Info);
+    }
+
+    private static List<string> BuildOrderedLaunchTokens(string? launchArgs, string address)
+    {
+        var rawTokens = TokenizeArguments(launchArgs);
+        var engineFlags = new List<string>();
+        var consoleCommands = new List<string>();
+
+        int i = 0;
+        while (i < rawTokens.Count)
+        {
+            var token = rawTokens[i];
+            if (token.StartsWith('-'))
+            {
+                engineFlags.Add(token);
+                i++;
+                while (i < rawTokens.Count && !rawTokens[i].StartsWith('-') && !rawTokens[i].StartsWith('+'))
+                {
+                    engineFlags.Add(rawTokens[i]);
+                    i++;
+                }
+            }
+            else if (token.StartsWith('+'))
+            {
+                var isConnect = string.Equals(token, "+connect", StringComparison.OrdinalIgnoreCase);
+                if (!isConnect)
+                {
+                    consoleCommands.Add(token);
+                }
+
+                i++;
+                while (i < rawTokens.Count && !rawTokens[i].StartsWith('-') && !rawTokens[i].StartsWith('+'))
+                {
+                    if (!isConnect)
+                    {
+                        consoleCommands.Add(rawTokens[i]);
+                    }
+                    i++;
+                }
+            }
+            else
+            {
+                engineFlags.Add(token);
+                i++;
+            }
+        }
+
+        var ordered = new List<string>(engineFlags.Count + consoleCommands.Count + 2);
+        ordered.AddRange(engineFlags);
+        ordered.AddRange(consoleCommands);
+        ordered.Add("+connect");
+        ordered.Add(address);
+        return ordered;
+    }
+
+    private static List<string> TokenizeArguments(string? input)
+    {
+        var tokens = new List<string>();
+        if (string.IsNullOrWhiteSpace(input))
+            return tokens;
+
+        var current = new System.Text.StringBuilder();
+        bool inQuotes = false;
+
+        foreach (var c in input)
+        {
+            if (c == '"')
+            {
+                inQuotes = !inQuotes;
+            }
+            else if (char.IsWhiteSpace(c) && !inQuotes)
+            {
+                if (current.Length > 0)
+                {
+                    tokens.Add(current.ToString());
+                    current.Clear();
+                }
+            }
+            else
+            {
+                current.Append(c);
+            }
+        }
+
+        if (current.Length > 0)
+        {
+            tokens.Add(current.ToString());
+        }
+
+        return tokens;
+    }
+
+    private static bool IsGModRunning()
+    {
+        string[] names = ["hl2", "gmod", "hl2_osx"];
+        foreach (var name in names)
+        {
+            Process[]? procs = null;
+            try
+            {
+                procs = Process.GetProcessesByName(name);
+                if (procs.Length > 0)
+                    return true;
+            }
+            catch { }
+            finally
+            {
+                if (procs is not null)
+                {
+                    foreach (var p in procs)
+                    {
+                        try { p.Dispose(); } catch { }
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static string? FindWindowsSteamExecutable(string? gmodPath)
+    {
+        // 1. Running steam.exe process
+        Process[]? steamProcs = null;
+        try
+        {
+            steamProcs = Process.GetProcessesByName("steam");
+            foreach (var proc in steamProcs)
+            {
+                try
+                {
+                    var exePath = proc.MainModule?.FileName;
+                    if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
+                        return exePath;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        finally
+        {
+            if (steamProcs is not null)
+            {
+                foreach (var p in steamProcs)
+                {
+                    try { p.Dispose(); } catch { }
+                }
+            }
+        }
+
+        // 2. Relative to Garry's Mod folder (../../../steam.exe)
+        if (!string.IsNullOrWhiteSpace(gmodPath))
+        {
+            try
+            {
+                var candidate = Path.GetFullPath(Path.Combine(gmodPath.Trim(), "..", "..", "..", "steam.exe"));
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+            catch { }
+        }
+
+        // 3. Standard Steam install locations
+        var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string[] standardCandidates =
+        [
+            Path.Combine(pf86, "Steam", "steam.exe"),
+            Path.Combine(pf, "Steam", "steam.exe")
+        ];
+
+        foreach (var path in standardCandidates)
+        {
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+                return path;
+        }
+
+        // 4. Fixed drives fallback
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                    continue;
+
+                var candidate = Path.Combine(drive.RootDirectory.FullName, "Steam", "steam.exe");
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+        }
+        catch { }
+
+        return null;
     }
 
     private static OperationResult LaunchExternalUri(string uri, bool encodeSpacesOnUnix)

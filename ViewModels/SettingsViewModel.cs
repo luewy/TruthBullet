@@ -31,6 +31,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly Action<bool, double>? _onSoundChanged;
     private readonly Action<GModGameSettings>? _onGameSettingsChanged;
     private readonly Action<bool, string, string>? _onDiscordChanged;
+    private readonly Action<bool>? _onDirectConnectChanged;
     private readonly Action? _closeOverlay;
 
     private LauncherConfig _currentConfig = new();
@@ -58,6 +59,10 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _configFilePath = string.Empty;
     [ObservableProperty] private bool _isPathValid;
     [ObservableProperty] private string _pathValidationText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseDirectSteamConnectText))]
+    private bool _useDirectSteamConnect;
 
     // Discord Rich Presence
     [ObservableProperty]
@@ -251,6 +256,7 @@ public partial class SettingsViewModel : ViewModelBase
         Action<bool, double>? onSoundChanged = null,
         Action<GModGameSettings>? onGameSettingsChanged = null,
         Action<bool, string, string>? onDiscordChanged = null,
+        Action<bool>? onDirectConnectChanged = null,
         Action? closeOverlay = null)
     {
         _fileService = fileService;
@@ -266,6 +272,7 @@ public partial class SettingsViewModel : ViewModelBase
         _onSoundChanged = onSoundChanged;
         _onGameSettingsChanged = onGameSettingsChanged;
         _onDiscordChanged = onDiscordChanged;
+        _onDirectConnectChanged = onDirectConnectChanged;
         _closeOverlay = closeOverlay;
 
         DiscordStatusText = _discordPresenceService.CurrentStatusText;
@@ -301,6 +308,7 @@ public partial class SettingsViewModel : ViewModelBase
     public string UiSoundVolumePercentText => $"{Math.Round(UiSoundVolume * 100):0}%";
     public string UiSoundsEnabledText => UiSoundsEnabled ? "Вкл." : "Выкл.";
     public string DiscordRpcEnabledText => DiscordRpcEnabled ? "Вкл." : "Выкл.";
+    public string UseDirectSteamConnectText => UseDirectSteamConnect ? "Вкл." : "Выкл.";
     public bool HasBackgroundPath => !string.IsNullOrWhiteSpace(BackgroundImagePath);
     public string BackgroundFileDisplay => string.IsNullOrWhiteSpace(BackgroundImagePath)
         ? "Стандартный фон TruthBullet"
@@ -381,6 +389,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             GModPath = config.GModPath ?? string.Empty;
             LaunchArguments = config.LaunchArguments ?? LauncherConfig.DefaultLaunchArguments;
+            UseDirectSteamConnect = config.UseDirectSteamConnect;
             AccentColor = _themeService.ParseAccentColor(config.AccentColorHex);
             SurfaceContrast = Math.Clamp(config.SurfaceContrast, 0.0, 1.0);
             WindowBackgroundOpacity = Math.Clamp(config.WindowBackgroundOpacity, 0.35, 1.0);
@@ -517,6 +526,13 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnDiscordRpcEnabledChanged(bool value) => PushDiscordSettings();
     partial void OnDiscordAppIdChanged(string value) => PushDiscordSettings();
     partial void OnDiscordLargeImageKeyChanged(string value) => PushDiscordSettings();
+    partial void OnUseDirectSteamConnectChanged(bool value)
+    {
+        if (!_suppressCallbacks)
+        {
+            _onDirectConnectChanged?.Invoke(value);
+        }
+    }
 
     private void PushDiscordSettings()
     {
@@ -597,6 +613,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     [RelayCommand] private void ToggleUiSounds() => UiSoundsEnabled = !UiSoundsEnabled;
     [RelayCommand] private void ToggleDiscordRpc() => DiscordRpcEnabled = !DiscordRpcEnabled;
+    [RelayCommand] private void ToggleUseDirectSteamConnect() => UseDirectSteamConnect = !UseDirectSteamConnect;
 
     [RelayCommand]
     private void OpenDiscordDevPortal()
@@ -788,6 +805,7 @@ public partial class SettingsViewModel : ViewModelBase
             ConfigVersion = LauncherConfig.CurrentConfigVersion,
             GModPath = trimmedPath,
             LaunchArguments = trimmedArgs,
+            UseDirectSteamConnect = UseDirectSteamConnect,
             ServerListUrl = _currentConfig.ServerListUrl,
             AccentColorHex = _themeService.ToHex(AccentColor),
             SurfaceContrast = Math.Clamp(SurfaceContrast, 0.0, 1.0),

@@ -36,6 +36,7 @@ public partial class ServersViewModel : ViewModelBase
     private string _launchArguments = LauncherConfig.DefaultLaunchArguments;
     private string _accentColorHex = LauncherConfig.DefaultAccentColorHex;
     private bool _syncInGameEscMenu;
+    private bool _useDirectSteamConnect;
     private GModGameSettings _gameSettings = new();
     private List<ServerEntry> _localConfiguredServers = [];
     private List<ServerEntry> _allServers = [];
@@ -142,6 +143,7 @@ public partial class ServersViewModel : ViewModelBase
             ? LauncherConfig.DefaultAccentColorHex
             : config.AccentColorHex;
         _syncInGameEscMenu = config.SyncInGameEscMenu;
+        _useDirectSteamConnect = config.UseDirectSteamConnect;
         _gameSettings = config.GameSettings ?? new GModGameSettings();
         LaunchArgsSummary = string.IsNullOrWhiteSpace(_launchArguments)
             ? "Без дополнительных параметров"
@@ -240,6 +242,11 @@ public partial class ServersViewModel : ViewModelBase
         _accentColorHex = accentColorHex;
     }
 
+    public void UpdateDirectSteamConnect(bool enabled)
+    {
+        _useDirectSteamConnect = enabled;
+    }
+
     [RelayCommand]
     private void PlayServer(ServerEntry? server)
     {
@@ -265,7 +272,7 @@ public partial class ServersViewModel : ViewModelBase
             effectiveArgs = _fileService.BuildEffectiveLaunchArguments(_launchArguments, _gameSettings, cfgResult.Success);
         }
 
-        var result = _steamLauncherService.LaunchServer(address, effectiveArgs);
+        var result = _steamLauncherService.LaunchServer(address, effectiveArgs, _gmodPath, _useDirectSteamConnect);
         _setStatus(result.Message, result.Severity);
     }
 

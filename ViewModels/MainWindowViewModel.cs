@@ -129,6 +129,7 @@ public partial class MainWindowViewModel : ViewModelBase
             OnSoundSettingsChanged,
             OnGameSettingsChanged,
             OnDiscordSettingsChanged,
+            OnDirectConnectChanged,
             CloseOverlays);
 
         _config = configService.LoadOrCreate(out var warningMessage);
@@ -334,6 +335,13 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _config.SyncInGameEscMenu = installed;
         ServersPage.UpdateEscMenuSync(installed, _config.AccentColorHex);
+        ScheduleAutoSave();
+    }
+
+    private void OnDirectConnectChanged(bool enabled)
+    {
+        _config.UseDirectSteamConnect = enabled;
+        ServersPage.UpdateDirectSteamConnect(enabled);
         ScheduleAutoSave();
     }
 
