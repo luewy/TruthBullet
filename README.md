@@ -2,7 +2,8 @@
 
 Фанатский open-source лаунчер для **Garry's Mod (Shinri Trial)**, написанный на **C# + Avalonia UI (.NET 8)**.
 
-<img width="971" height="634" alt="TruthBullet Preview" src="https://github.com/user-attachments/assets/74f46768-4686-46b8-9956-8cce80162d57" />
+<img width="1920" height="1032" alt="image" src="https://github.com/user-attachments/assets/347bfbf0-ae7b-4cc1-9f20-2fc500063612" />
+
 
 > **Дисклеймер:** это фанатский проект, который я делаю в первую очередь для себя, друзей и просто ради практики в коде. Ни на что официальное не претендую и развивать как большой проект не планирую — просто хобби. При разработке активно помогали нейросети.
 
