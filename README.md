@@ -32,7 +32,7 @@
 <table>
   <tr>
     <td><img alt="Список серверов" src="https://github.com/user-attachments/assets/e9339c5d-3a09-41bb-a6f2-6cb81a2bb900" /></td>
-    <td><img alt="Инструменты" src="https://github.com/user-attachments/assets/0133bb51-ebca-4d9e-b089-6274c8bd2b9c" /></td>
+    <td><img width="1276" height="769" alt="image" src="https://github.com/user-attachments/assets/4904eb58-0f55-4df2-b28e-1a4a8f4fda1e" /></td>
   </tr>
   <tr>
     <td><img width="1276" height="769" alt="image" src="https://github.com/user-attachments/assets/50fe32b9-8199-4ac8-914c-60725058e934" /></td>
