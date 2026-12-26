@@ -29,4 +29,10 @@
 
 ## Скриншоты
 <img width="732" height="546" alt="Список серверов" src="https://github.com/user-attachments/assets/e9339c5d-3a09-41bb-a6f2-6cb81a2bb900" />
-<img width="800" height="606" alt="Инстру
+<img width="800" height="606" alt="Инструменты" src="https://github.com/user-attachments/assets/0133bb51-ebca-4d9e-b089-6274c8bd2b9c" />
+
+## Скачать
+Готовая сборка (Windows x64) — в разделе **[Releases](../../releases)**.
+
+## Лицензия
+[MIT](LICENSE)
