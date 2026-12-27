@@ -34,7 +34,7 @@
     <td><img width="971" height="630" alt="image" src="https://github.com/user-attachments/assets/8bebfc81-1fa9-4455-90d9-b92e77d68165" /></td>
   </tr>
   <tr>
-    <td><img width="1276" height="769" alt="image" src="https://github.com/user-attachments/assets/50fe32b9-8199-4ac8-914c-60725058e934" /></td>
+    <td><img width="970" height="636" alt="image" src="https://github.com/user-attachments/assets/3091275e-377c-4298-95ae-ef3666f0b228" /></td>
     <td><img width="974" height="636" alt="image" src="https://github.com/user-attachments/assets/79fef8aa-c005-4043-ad5c-2c02e68467d5" /></td>
   </tr>
 </table>
