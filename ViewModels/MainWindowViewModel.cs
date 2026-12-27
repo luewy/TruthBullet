@@ -1,4 +1,5 @@
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TruthBullet.Models;
@@ -17,6 +18,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private LauncherConfig _config;
     private string? _loadedBackgroundPath;
+    private AnimatedBackground? _animatedBackground;
+    private DispatcherTimer? _gifTimer;
+    private int _gifFrameIndex;
     private bool _isInitializing = true;
     private bool _hasPendingConfigSave;
     private readonly object _autoSaveLock = new();
@@ -320,7 +324,8 @@ public partial class MainWindowViewModel : ViewModelBase
                 config.SurfaceContrast,
                 config.WindowBackgroundOpacity,
                 config.PanelOpacity,
-                config.CornerRadius),
+                config.CornerRadius,
+                config.IsLightTheme),
             config.BackgroundImagePath,
             config.BackgroundOverlayOpacity);
 
@@ -449,6 +454,7 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
 
         _config.AccentColorHex = settings.AccentColorHex;
+        _config.IsLightTheme = settings.IsLightTheme;
         _config.SurfaceContrast = Math.Clamp(settings.SurfaceContrast, 0.0, 1.0);
         _config.WindowBackgroundOpacity = Math.Clamp(settings.WindowBackgroundOpacity, 0.35, 1.0);
         _config.PanelOpacity = Math.Clamp(settings.PanelOpacity, 0.25, 0.95);
@@ -462,6 +468,30 @@ public partial class MainWindowViewModel : ViewModelBase
         ScheduleAutoSave();
     }
 
+    public void DisposeBackgroundAnimation()
+    {
+        if (_gifTimer is not null)
+        {
+            _gifTimer.Stop();
+            _gifTimer.Tick -= OnGifTimerTick;
+            _gifTimer = null;
+        }
+
+        _animatedBackground?.Dispose();
+        _animatedBackground = null;
+    }
+
+    private void OnGifTimerTick(object? sender, EventArgs e)
+    {
+        if (_animatedBackground is null || _animatedBackground.Frames.Count <= 1 || _gifTimer is null)
+            return;
+
+        _gifFrameIndex = (_gifFrameIndex + 1) % _animatedBackground.Frames.Count;
+        var frame = _animatedBackground.Frames[_gifFrameIndex];
+        BackgroundBitmap = frame.Bitmap;
+        _gifTimer.Interval = frame.Delay;
+    }
+
     private void ApplyAppearanceCore(AppearanceSettings settings, string backgroundPath, double overlayOpacity)
     {
         _themeService.ApplyAppearance(settings);
@@ -473,14 +503,33 @@ public partial class MainWindowViewModel : ViewModelBase
         if (!string.Equals(_loadedBackgroundPath, trimmedPath, StringComparison.OrdinalIgnoreCase))
         {
             _loadedBackgroundPath = trimmedPath;
-            var oldBitmap = BackgroundBitmap;
-            Bitmap? loaded;
+            var oldBitmap = _animatedBackground is null ? BackgroundBitmap : null;
+            DisposeBackgroundAnimation();
 
+            Bitmap? loaded = null;
             if (string.IsNullOrEmpty(trimmedPath))
             {
                 loaded = _themeService.LoadDefaultBackgroundBitmap();
             }
-            else
+            else if (trimmedPath.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
+            {
+                var anim = AnimatedGifDecoder.TryLoad(trimmedPath);
+                if (anim is not null)
+                {
+                    _animatedBackground = anim;
+                    _gifFrameIndex = 0;
+                    loaded = anim.Frames[0].Bitmap;
+
+                    _gifTimer = new DispatcherTimer
+                    {
+                        Interval = anim.Frames[0].Delay
+                    };
+                    _gifTimer.Tick += OnGifTimerTick;
+                    _gifTimer.Start();
+                }
+            }
+
+            if (loaded is null && !string.IsNullOrEmpty(trimmedPath))
             {
                 loaded = _themeService.LoadBackgroundBitmap(trimmedPath, out var error);
                 if (loaded is null)
@@ -488,7 +537,7 @@ public partial class MainWindowViewModel : ViewModelBase
                     loaded = _themeService.LoadDefaultBackgroundBitmap();
                     if (!string.IsNullOrWhiteSpace(error))
                     {
-                        SetStatus(error, StatusSeverity.Warning);
+                        SetStatus(error, StatusSeverity.Error);
                     }
                 }
             }

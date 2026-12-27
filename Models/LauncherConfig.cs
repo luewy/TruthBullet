@@ -57,6 +57,7 @@ public class LauncherConfig
     public bool UseDirectSteamConnect { get; set; }
     public string ServerListUrl { get; set; } = DefaultServerListUrl;
     public string AccentColorHex { get; set; } = DefaultAccentColorHex;
+    public bool IsLightTheme { get; set; }
     public double SurfaceContrast { get; set; } = DefaultSurfaceContrast;
     public double WindowBackgroundOpacity { get; set; } = DefaultWindowBackgroundOpacity;
     public double PanelOpacity { get; set; } = DefaultPanelOpacity;

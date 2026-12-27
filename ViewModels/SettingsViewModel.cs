@@ -76,6 +76,10 @@ public partial class SettingsViewModel : ViewModelBase
 
     // Appearance
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLightThemeText))]
+    private bool _isLightTheme;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccentColorHex))]
     private Color _accentColor = Color.Parse(LauncherConfig.DefaultAccentColorHex);
 
@@ -304,6 +308,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     // Formatted displays
     public string AccentColorHex => _themeService.ToHex(AccentColor);
+    public string IsLightThemeText => IsLightTheme ? "Светлая" : "Тёмная";
     public string SurfaceContrastPercentText => $"{Math.Round(SurfaceContrast * 100):0}%";
     public string WindowOpacityPercentText => $"{Math.Round(WindowBackgroundOpacity * 100):0}%";
     public string PanelOpacityPercentText => $"{Math.Round(PanelOpacity * 100):0}%";
@@ -394,6 +399,7 @@ public partial class SettingsViewModel : ViewModelBase
             LaunchArguments = config.LaunchArguments ?? LauncherConfig.DefaultLaunchArguments;
             UseDirectSteamConnect = config.UseDirectSteamConnect;
             AccentColor = _themeService.ParseAccentColor(config.AccentColorHex);
+            IsLightTheme = config.IsLightTheme;
             SurfaceContrast = Math.Clamp(config.SurfaceContrast, 0.0, 1.0);
             WindowBackgroundOpacity = Math.Clamp(config.WindowBackgroundOpacity, 0.35, 1.0);
             PanelOpacity = Math.Clamp(config.PanelOpacity, 0.25, 0.95);
@@ -517,6 +523,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
     partial void OnAccentColorChanged(Color value) => PushAppearancePreview();
+    partial void OnIsLightThemeChanged(bool value) => PushAppearancePreview();
     partial void OnSurfaceContrastChanged(double value) => PushAppearancePreview();
     partial void OnWindowBackgroundOpacityChanged(double value) => PushAppearancePreview();
     partial void OnPanelOpacityChanged(double value) => PushAppearancePreview();
@@ -629,6 +636,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand] private void ToggleIsLightTheme() => IsLightTheme = !IsLightTheme;
     [RelayCommand] private void ToggleUiSounds() => UiSoundsEnabled = !UiSoundsEnabled;
     [RelayCommand] private void ToggleDiscordRpc() => DiscordRpcEnabled = !DiscordRpcEnabled;
     [RelayCommand] private void ToggleUseDirectSteamConnect() => UseDirectSteamConnect = !UseDirectSteamConnect;
@@ -679,6 +687,7 @@ public partial class SettingsViewModel : ViewModelBase
         try
         {
             AccentColor = _themeService.ParseAccentColor(LauncherConfig.DefaultAccentColorHex);
+            IsLightTheme = false;
             SurfaceContrast = LauncherConfig.DefaultSurfaceContrast;
             WindowBackgroundOpacity = LauncherConfig.DefaultWindowBackgroundOpacity;
             PanelOpacity = LauncherConfig.DefaultPanelOpacity;
@@ -826,6 +835,7 @@ public partial class SettingsViewModel : ViewModelBase
             UseDirectSteamConnect = UseDirectSteamConnect,
             ServerListUrl = _currentConfig.ServerListUrl,
             AccentColorHex = _themeService.ToHex(AccentColor),
+            IsLightTheme = IsLightTheme,
             SurfaceContrast = Math.Clamp(SurfaceContrast, 0.0, 1.0),
             WindowBackgroundOpacity = Math.Clamp(WindowBackgroundOpacity, 0.35, 1.0),
             PanelOpacity = Math.Clamp(PanelOpacity, 0.25, 0.95),
@@ -966,7 +976,8 @@ public partial class SettingsViewModel : ViewModelBase
                 SurfaceContrast,
                 WindowBackgroundOpacity,
                 PanelOpacity,
-                CornerRadiusValue),
+                CornerRadiusValue,
+                IsLightTheme),
             BackgroundImagePath,
             BackgroundOverlayOpacity);
     }

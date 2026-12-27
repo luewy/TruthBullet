@@ -10,7 +10,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AssemblyName>TruthBullet</AssemblyName>
     <RootNamespace>TruthBullet</RootNamespace>
-    <Version>0.1.6</Version>
+    <Version>0.1.8</Version>
     <Authors>TruthBullet Contributors</Authors>
     <Description>Cross-platform open-source Garry's Mod launcher for Shinri Trial</Description>
   </PropertyGroup>

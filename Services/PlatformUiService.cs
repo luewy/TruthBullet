@@ -87,9 +87,9 @@ public class AvaloniaPlatformUiService : IPlatformUiService
                 SuggestedStartLocation = startFolder,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType("Изображения")
+                    new FilePickerFileType("Изображения и GIF")
                     {
-                        Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"]
+                        Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.gif"]
                     },
                     FilePickerFileTypes.ImageAll
                 ]

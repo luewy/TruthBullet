@@ -119,6 +119,28 @@
             <TextBlock Text="Внешний вид" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="12,0,0,6" />
             <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
 
+            <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
+                    Tag="Тема интерфейса|Переключает оформление всего лаунчера между тёмной и светлой темой.">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Тема интерфейса" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,136,Auto">
+                  <Button Grid.Column="0" Classes="stepper-arrow" Command="{Binding ToggleIsLightThemeCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
+                  </Button>
+                  <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding IsLightThemeText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                      <Border Classes="step-dash" Classes.active="{Binding !IsLightTheme}" />
+                      <Border Classes="step-dash" Classes.active="{Binding IsLightTheme}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="stepper-arrow" Command="{Binding ToggleIsLightThemeCommand}">
+                    <PathIcon Width="11" Height="11" Foreground="{Binding $parent[Button].Foreground}" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
+                  </Button>
+                </Grid>
+              </Grid>
+            </Border>
+
             <Border Classes="settings-row"
                     PointerEntered="SettingRow_PointerEntered"
                     Tag="Акцентный цвет|Определяет цвет главной кнопки «Играть», индикаторов и подсветки элементов интерфейса.">
@@ -188,7 +210,7 @@
             <Rectangle Height="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6" />
 
             <Border Classes="settings-row" PointerEntered="SettingRow_PointerEntered"
-                    Tag="Изображение фона|Заменяет встроенный арт TruthBullet на любой PNG, JPG или WEBP. Выбор сохраняется в config.json.">
+                    Tag="Изображение или GIF|Заменяет встроенный фон на PNG, JPG, WEBP или зацикленный анимированный GIF. Выбор сохраняется в config.json.">
               <Grid ColumnDefinitions="*,Auto,Auto">
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
                   <TextBlock Text="Текущий фон" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />

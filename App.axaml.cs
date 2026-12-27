@@ -58,6 +58,7 @@ public partial class App : Application
             desktop.Exit += (_, _) =>
             {
                 viewModel.FlushPendingConfigSave();
+                viewModel.DisposeBackgroundAnimation();
                 discordPresenceService.Dispose();
                 soundService.Dispose();
             };
