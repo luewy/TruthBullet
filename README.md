@@ -2,7 +2,7 @@
 
 Фанатский open-source лаунчер для **Garry's Mod (Shinri Trial)**, написанный на **C# + Avalonia UI (.NET 8)**.
 
-<img width="1928" height="1040" alt="image" src="https://github.com/user-attachments/assets/7b4aa6df-ae6c-49f4-bf7b-de4762b5ee1d" />
+<img width="980" height="640" alt="image" src="https://github.com/user-attachments/assets/9b9ba773-5719-4b12-a379-44da63cacfce" /
 
 > **Дисклеймер:** это фанатский проект, который я делаю в первую очередь для себя, друзей и просто ради практики в коде. Ни на что официальное не претендую и развивать как большой проект не планирую — просто хобби. При разработке активно помогали нейросети.
 
