@@ -12,12 +12,12 @@
       <FontFamily x:Key="UiFontFamily">avares://Avalonia.Fonts.Inter/Assets#Inter</FontFamily>
       <FontFamily x:Key="MonoFontFamily">avares://TruthBullet/Assets/Fonts#JetBrains Mono</FontFamily>
 
-      <!-- Restraint corner radii -->
-      <CornerRadius x:Key="PanelCornerRadius">8</CornerRadius>
-      <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
-      <CornerRadius x:Key="HeroCornerRadius">10</CornerRadius>
-      <CornerRadius x:Key="BadgeCornerRadius">5</CornerRadius>
-      <CornerRadius x:Key="TabCornerRadius">6</CornerRadius>
+      <!-- Commercial game-client soft corner radii (Riot Client / HoYoPlay) -->
+      <CornerRadius x:Key="PanelCornerRadius">14</CornerRadius>
+      <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
+      <CornerRadius x:Key="HeroCornerRadius">16</CornerRadius>
+      <CornerRadius x:Key="BadgeCornerRadius">10</CornerRadius>
+      <CornerRadius x:Key="TabCornerRadius">10</CornerRadius>
 
       <!-- Neutral dark crimson / obsidian surfaces (Danganronpa / Dark Crimson UI) -->
       <SolidColorBrush x:Key="WindowBgBrush" Color="#080608" />
@@ -158,36 +158,35 @@
   <!-- FLAT SURFACES & CONTAINERS                                         -->
   <!-- ================================================================== -->
   <Style Selector="Border.hud-pill">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Background" Value="#9E110D12" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="BoxShadow" Value="0 8 24 0 #40000000" />
   </Style>
 
   <Style Selector="Border.hud-lobby-card">
-    <Setter Property="Background" Value="{DynamicResource SurfaceLobbyCardBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderSoftBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
+    <Setter Property="Background" Value="#A8110D12" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="BoxShadow" Value="0 14 36 0 #66000000" />
     <Setter Property="ClipToBounds" Value="True" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.16" />
-        <BrushTransition Property="Background" Duration="0:0:0.16" />
+        <BrushTransition Property="Background" Duration="0:0:0.18" />
       </Transitions>
     </Setter>
   </Style>
 
   <Style Selector="Border.hud-lobby-card:pointerover">
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    <Setter Property="Background" Value="#BA161117" />
   </Style>
 
   <Style Selector="Border.hud-dock">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
-    <Setter Property="Padding" Value="5" />
+    <Setter Property="Background" Value="#96110D12" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="BoxShadow" Value="0 12 30 0 #55000000" />
   </Style>
 
   <Style Selector="Border.overlay-panel">
@@ -416,12 +415,11 @@
   <!-- ================================================================== -->
   <Style Selector="Button.hud-icon">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="Foreground" Value="#C8C4CA" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Width" Value="38" />
+    <Setter Property="Height" Value="38" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -429,22 +427,21 @@
   </Style>
 
   <Style Selector="Button.hud-icon:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#1AFFFFFF" />
+    <Setter Property="Background" Value="#1EFFFFFF" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style Selector="Button.hud-icon:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="#26FFFFFF" />
+    <Setter Property="Background" Value="#2CFFFFFF" />
   </Style>
 
   <Style Selector="Button.hud-icon-accent">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource TabCornerRadius}" />
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="Background" Value="#2AC82834" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Width" Value="38" />
+    <Setter Property="Height" Value="38" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -453,7 +450,6 @@
 
   <Style Selector="Button.hud-icon-accent:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
   </Style>
 
@@ -463,13 +459,12 @@
   </Style>
 
   <Style Selector="Button.hud-tile">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="Background" Value="#88110D12" />
+    <Setter Property="Foreground" Value="#D4CFD6" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="34" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -477,23 +472,21 @@
   </Style>
 
   <Style Selector="Button.hud-tile:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Background" Value="#B41D1720" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style Selector="Button.hud-tile:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="#28FFFFFF" />
   </Style>
 
   <Style Selector="Button.hud-close">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHudBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="Background" Value="#88110D12" />
+    <Setter Property="Foreground" Value="#D4CFD6" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="34" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -502,7 +495,6 @@
 
   <Style Selector="Button.hud-close:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource WindowCloseHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
   </Style>
 
@@ -541,23 +533,48 @@
   <Style Selector="Button.btn-hero">
     <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource HeroCornerRadius}" />
-    <Setter Property="Padding" Value="24,0" />
-    <Setter Property="Height" Value="48" />
-    <Setter Property="MinWidth" Value="176" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="32,0" />
+    <Setter Property="Height" Value="58" />
+    <Setter Property="MinWidth" Value="212" />
+    <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.16" />
+      </Transitions>
+    </Setter>
   </Style>
 
   <Style Selector="Button.btn-hero:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="BorderBrush" Value="#42FFFFFF" />
     <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-soft-action">
+    <Setter Property="Background" Value="#1AFFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="14,9" />
+    <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.btn-soft-action:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#28FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-soft-action:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#34FFFFFF" />
   </Style>
 
   <Style Selector="Button.btn-hero:pressed /template/ ContentPresenter">

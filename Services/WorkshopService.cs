@@ -283,6 +283,39 @@ public partial class WorkshopService : IWorkshopService
             // Best-effort metadata fetch; fall back to HTML titles or placeholder labels.
         }
 
+        // Backfill missing addon titles from public Workshop HTML when the Web API omits them.
+        var hasMissingTitle = childIds.Any(id =>
+            !(metadata.TryGetValue(id, out var m) && !string.IsNullOrWhiteSpace(m.Title)) &&
+            !(htmlTitles.TryGetValue(id, out var h) && !string.IsNullOrWhiteSpace(h)));
+
+        if (hasMissingTitle)
+        {
+            try
+            {
+                var (htmlTitle, _, itemTitles) = await FetchCollectionViaHtmlAsync(collectionId, ct);
+                if (string.IsNullOrWhiteSpace(collectionTitle) && !string.IsNullOrWhiteSpace(htmlTitle))
+                {
+                    collectionTitle = htmlTitle;
+                }
+
+                foreach (var kv in itemTitles)
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Value))
+                    {
+                        htmlTitles[kv.Key] = kv.Value;
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // Best-effort title backfill only.
+            }
+        }
+
         if (metadata.TryGetValue(collectionId, out var colMeta) && !string.IsNullOrWhiteSpace(colMeta.Title))
         {
             collectionTitle = colMeta.Title;

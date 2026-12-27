@@ -5,37 +5,11 @@
              x:Class="TruthBullet.Views.ServersView"
              x:DataType="vm:ServersViewModel">
 
-  <Grid RowDefinitions="Auto,Auto,*,Auto">
+  <Grid RowDefinitions="Auto,*,Auto">
 
-    <!-- Header -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-      <StackPanel Grid.Column="0" Spacing="3">
-        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <TextBlock Classes="micro-label" Text="SHINRI TRIAL" VerticalAlignment="Center" />
-          <Border Classes="badge-mono">
-            <TextBlock Classes="mono"
-                       Text="{Binding ServerSourceLabel}"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextSecondaryBrush}" />
-          </Border>
-        </StackPanel>
-        <TextBlock Classes="page-title" Text="Главная / Серверы" />
-      </StackPanel>
-
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-        <Button Classes="btn-secondary"
-                Command="{Binding RefreshServersCommand}"
-                Content="Обновить" />
-        <Button Classes="btn-ghost"
-                Command="{Binding LaunchWithoutParamsCommand}"
-                Content="Без параметров" />
-      </StackPanel>
-    </Grid>
-
-    <!-- Category Filter Strip & Sort Indicator -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-      <ItemsControl Grid.Column="0" ItemsSource="{Binding Categories}">
+    <!-- Category Filter Strip & Actions (no duplicate "Главная / Серверы" header) -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+      <ItemsControl Grid.Column="0" ItemsSource="{Binding Categories}" VerticalAlignment="Center">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <StackPanel Orientation="Horizontal" Spacing="6" />
@@ -57,11 +31,21 @@
                  Text="Онлайн ↓"
                  FontSize="11"
                  Foreground="{DynamicResource TextMutedBrush}"
-                 VerticalAlignment="Center" />
+                 VerticalAlignment="Center"
+                 Margin="0,0,12,0" />
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Classes="btn-secondary"
+                Command="{Binding RefreshServersCommand}"
+                Content="Обновить" />
+        <Button Classes="btn-ghost"
+                Command="{Binding LaunchWithoutParamsCommand}"
+                Content="Без параметров" />
+      </StackPanel>
     </Grid>
 
     <!-- Server List (flat high-density rows, zero nested box clutter) -->
-    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
       <StackPanel Spacing="6" Margin="0,0,4,0">
         <ItemsControl ItemsSource="{Binding Servers}">
           <ItemsControl.ItemTemplate>
@@ -85,10 +69,6 @@
                                    FontSize="14"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock Text="{Binding Category}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   VerticalAlignment="Center" />
                       </StackPanel>
 
                       <StackPanel Orientation="Horizontal" Spacing="6" Margin="14,0,0,0">
@@ -177,7 +157,7 @@
     </ScrollViewer>
 
     <!-- Bottom: Console.log Reconnect + Launch Args -->
-    <Border Grid.Row="3" Classes="panel" Padding="14,11">
+    <Border Grid.Row="2" Classes="panel" Padding="14,11">
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
         <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBlock Classes="micro-label" Text="CONSOLE.LOG" VerticalAlignment="Center" />

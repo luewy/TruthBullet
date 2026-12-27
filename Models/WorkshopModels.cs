@@ -9,6 +9,9 @@ public class WorkshopAddonItem
     public long FileSizeBytes { get; init; }
     public bool IsInstalled { get; init; }
     public string FileSizeDisplay { get; init; } = "—";
+    public bool ShowSecondaryId =>
+        !string.IsNullOrWhiteSpace(Id) &&
+        !string.Equals(Title?.Trim(), $"Аддон #{Id}", StringComparison.OrdinalIgnoreCase);
     public string StatusText => IsInstalled ? "Установлен" : "Не скачан";
 }
 

@@ -544,6 +544,6 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         StatusMessage = message;
         StatusSeverity = severity;
-        HasStatusToast = !string.IsNullOrWhiteSpace(message);
+        HasStatusToast = !string.IsNullOrWhiteSpace(message) && severity == StatusSeverity.Error;
     }
 }

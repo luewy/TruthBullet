@@ -20,16 +20,12 @@
   <Grid>
 
     <!-- ================================================================ -->
-    <!-- LAYER 1: DARK CRIMSON ATMOSPHERE + INTEGRATED ART + THREADS      -->
+    <!-- LAYER 1: FULL-BLEED ARTWORK & SOFT CINEMATIC VIGNETTE            -->
     <!-- ================================================================ -->
     <Grid Opacity="{Binding WindowBackgroundOpacity}" IsHitTestVisible="False">
-      <!-- Base deep crimson-obsidian gradient -->
       <Border Background="{DynamicResource BackdropGradientBrush}" />
-      <!-- Soft crimson glows behind character & calm left wash -->
       <Border Background="{DynamicResource BackdropAmbientGlowBrush}" />
-      <Border Background="{DynamicResource BackdropLeftGlowBrush}" />
 
-      <!-- Slightly scaled background artwork so character fills frame cleanly -->
       <Image Source="{Binding BackgroundBitmap}"
              Stretch="UniformToFill"
              IsVisible="{Binding HasCustomBackground}"
@@ -39,72 +35,31 @@
         </Image.RenderTransform>
       </Image>
 
-      <!-- Subtle tactile paper/menu hatch texture -->
-      <Border Opacity="0.045">
-        <Border.Background>
-          <DrawingBrush TileMode="Tile" DestinationRect="0,0,18,18" SourceRect="0,0,18,18" Stretch="None">
-            <DrawingBrush.Drawing>
-              <GeometryDrawing Geometry="M0,18 L18,0">
-                <GeometryDrawing.Pen>
-                  <Pen Brush="#FFFFFFFF" Thickness="0.7" />
-                </GeometryDrawing.Pen>
-              </GeometryDrawing>
-            </DrawingBrush.Drawing>
-          </DrawingBrush>
-        </Border.Background>
-      </Border>
-
-      <!-- Soft crimson aura blended softly over artwork + user scrim slider -->
-      <Border Background="{DynamicResource BackdropAmbientGlowBrush}" Opacity="0.45" />
       <Border Background="{DynamicResource BackdropScrimBrush}"
               Opacity="{Binding BackgroundOverlayOpacity}" />
 
-      <!-- Delicate crimson threads, quiet reticle arc & subtle accent dots -->
-      <Viewbox Stretch="Fill">
-        <Canvas Width="980" Height="640">
-          <!-- Quiet geometric arc around character region -->
-          <Path Data="M420,120 A240,240 0 0,1 740,185"
-                Stroke="#FFFFFFFF"
-                StrokeThickness="0.8"
-                Opacity="0.06" />
-          <Path Data="M390,460 A260,260 0 0,0 710,510"
-                Stroke="{DynamicResource BackdropThreadSoftBrush}"
-                StrokeThickness="0.9"
-                Opacity="0.75" />
-
-          <!-- Sweeping atmospheric crimson threads -->
-          <Path Data="M-20,250 C140,190 240,340 430,275 C620,210 780,310 1000,195"
-                Stroke="{DynamicResource BackdropThreadBrush}"
-                StrokeThickness="1" />
-          <Path Data="M-20,420 C165,375 265,470 475,390 C675,315 805,405 1000,320"
-                Stroke="{DynamicResource BackdropThreadBrush}"
-                StrokeThickness="0.9"
-                Opacity="0.8" />
-          <Path Data="M-20,120 C180,170 300,75 510,130 C700,180 845,80 1000,125"
-                Stroke="{DynamicResource BackdropThreadSoftBrush}"
-                StrokeThickness="0.8" />
-
-          <!-- Minimal crimson light accent dots -->
-          <Ellipse Canvas.Left="118" Canvas.Top="214" Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Opacity="0.45" />
-          <Ellipse Canvas.Left="248" Canvas.Top="288" Width="3" Height="3" Fill="{DynamicResource AccentBrush}" Opacity="0.35" />
-          <Ellipse Canvas.Left="184" Canvas.Top="402" Width="3.5" Height="3.5" Fill="{DynamicResource AccentBrush}" Opacity="0.30" />
-        </Canvas>
-      </Viewbox>
-
-      <!-- Smooth radial edge vignette + bottom-left readability scrim -->
+      <!-- Soft edge vignette + top/bottom dark gradients for effortless readability -->
       <Border>
         <Border.Background>
-          <RadialGradientBrush Center="56%,46%" GradientOrigin="56%,46%" RadiusX="68%" RadiusY="72%">
+          <RadialGradientBrush Center="55%,45%" GradientOrigin="55%,45%" RadiusX="72%" RadiusY="76%">
             <GradientStop Offset="0" Color="#00000000" />
-            <GradientStop Offset="0.62" Color="#32080608" />
-            <GradientStop Offset="1" Color="#B8050406" />
+            <GradientStop Offset="0.65" Color="#24080608" />
+            <GradientStop Offset="1" Color="#AE050406" />
           </RadialGradientBrush>
         </Border.Background>
       </Border>
       <Border>
         <Border.Background>
-          <LinearGradientBrush StartPoint="0%,100%" EndPoint="62%,48%">
-            <GradientStop Offset="0" Color="#78070507" />
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,32%">
+            <GradientStop Offset="0" Color="#88070507" />
+            <GradientStop Offset="1" Color="#00000000" />
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+      <Border>
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,58%">
+            <GradientStop Offset="0" Color="#A6070507" />
             <GradientStop Offset="1" Color="#00000000" />
           </LinearGradientBrush>
         </Border.Background>
@@ -112,129 +67,71 @@
     </Grid>
 
     <!-- ================================================================ -->
-    <!-- LAYER 2: CLEAN FLOATING GAME HUD (no duplicate buttons)          -->
+    <!-- LAYER 2: COMMERCIAL GAME CLIENT HUD (Riot Client / HoYoPlay)     -->
     <!-- ================================================================ -->
     <Grid>
 
       <!-- Top invisible drag region -->
-      <Border Height="68"
+      <Border Height="72"
               VerticalAlignment="Top"
               Background="Transparent"
               PointerPressed="TitleBar_PointerPressed" />
 
-      <!-- TOP-LEFT: TruthBullet Logo + Signature Sub-row -->
+      <!-- TOP-LEFT: Clean Brand Wordmark (Inter) -->
       <StackPanel HorizontalAlignment="Left"
                   VerticalAlignment="Top"
-                  Margin="26,20,0,0"
-                  Spacing="5"
-                  IsHitTestVisible="False">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <Image Source="avares://TruthBullet/Assets/Icons/app_icon.png"
-                 Width="26"
-                 Height="26"
-                 VerticalAlignment="Center" />
-          <TextBlock Text="TRUTH BULLET"
-                     FontSize="16"
-                     FontWeight="Bold"
-                     LetterSpacing="1.0"
-                     VerticalAlignment="Center"
-                     Foreground="{DynamicResource TextPrimaryBrush}" />
-        </StackPanel>
-
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,0,0,0" VerticalAlignment="Center">
-          <Rectangle Width="22" Height="2" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-          <TextBlock Classes="mono"
-                     Text="SHINRI TRIAL"
-                     FontSize="9.5"
-                     FontWeight="SemiBold"
-                     LetterSpacing="2.0"
-                     Foreground="{DynamicResource TextSecondaryBrush}"
-                     Opacity="0.82"
-                     VerticalAlignment="Center" />
-          <Ellipse Width="3" Height="3" Fill="{DynamicResource AccentBrush}" Opacity="0.85" VerticalAlignment="Center" />
-          <TextBlock Classes="mono"
-                     Text="V0.1.5"
-                     FontSize="9.5"
-                     LetterSpacing="1.5"
-                     Foreground="{DynamicResource TextMutedBrush}"
-                     VerticalAlignment="Center" />
-        </StackPanel>
-      </StackPanel>
-
-      <!-- MID-LEFT: Calm Editorial Stamp -->
-      <StackPanel HorizontalAlignment="Left"
-                  VerticalAlignment="Center"
-                  Margin="28,0,0,46"
+                  Margin="28,24,0,0"
                   Orientation="Horizontal"
                   Spacing="12"
                   IsHitTestVisible="False">
-        <Rectangle Width="2" Height="48" RadiusX="1" RadiusY="1">
-          <Rectangle.Fill>
-            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-              <GradientStop Offset="0" Color="#C82834" />
-              <GradientStop Offset="0.7" Color="#88C82834" />
-              <GradientStop Offset="1" Color="#10C82834" />
-            </LinearGradientBrush>
-          </Rectangle.Fill>
-        </Rectangle>
-        <StackPanel Spacing="5" VerticalAlignment="Center">
-          <TextBlock Classes="mono"
-                     Text="CASE // SHINRI TRIAL"
-                     FontSize="9"
-                     FontWeight="SemiBold"
-                     LetterSpacing="2.2"
-                     Foreground="{DynamicResource AccentBrush}"
-                     Opacity="0.78" />
-          <TextBlock Text="TRUTH BULLET CLIENT"
-                     FontSize="10.5"
-                     FontWeight="SemiBold"
-                     LetterSpacing="3.2"
-                     Foreground="{DynamicResource TextPrimaryBrush}"
-                     Opacity="0.30" />
-          <Rectangle Width="56" Height="1" HorizontalAlignment="Left" Fill="{DynamicResource AccentBorderSoftBrush}" Opacity="0.55" Margin="0,2,0,0" />
+        <Image Source="avares://TruthBullet/Assets/Icons/app_icon.png"
+               Width="30"
+               Height="30"
+               VerticalAlignment="Center" />
+        <StackPanel Spacing="1" VerticalAlignment="Center">
+          <TextBlock Text="TRUTH BULLET"
+                     FontFamily="{DynamicResource UiFontFamily}"
+                     FontSize="17"
+                     FontWeight="Bold"
+                     LetterSpacing="0.6"
+                     Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock Text="Shinri Trial"
+                     FontFamily="{DynamicResource UiFontFamily}"
+                     FontSize="11.5"
+                     FontWeight="Medium"
+                     Foreground="#B8B2BA" />
         </StackPanel>
       </StackPanel>
 
-      <!-- TOP-RIGHT: Separate Floating Elements (Online Badge + Settings + Window Controls) -->
+      <!-- TOP-RIGHT: Minimal Online Pill + Soft Window Controls -->
       <StackPanel HorizontalAlignment="Right"
                   VerticalAlignment="Top"
-                  Margin="0,18,20,0"
+                  Margin="0,20,22,0"
                   Orientation="Horizontal"
                   Spacing="8">
 
-        <!-- Standalone Online Badge (JetBrains Mono) -->
         <Border Classes="hud-pill"
-                Height="32"
-                Padding="11,0"
+                Height="34"
+                Padding="13,0"
                 ToolTip.Tip="{Binding GModStatusLabel}">
           <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
             <Ellipse Classes="status-dot"
                      Classes.success="{Binding IsGModReady}"
                      Classes.warning="{Binding !IsGModReady}" />
-            <TextBlock Classes="mono"
-                       Text="{Binding OnlineCounterText}"
-                       FontSize="12"
+            <TextBlock Text="{Binding OnlineCounterText}"
+                       FontFamily="{DynamicResource UiFontFamily}"
+                       FontSize="12.5"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimaryBrush}"
                        VerticalAlignment="Center" />
-            <TextBlock Classes="mono"
-                       Text="{Binding OnlineCounterLabel}"
-                       FontSize="11"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
+            <TextBlock Text="{Binding OnlineCounterLabel}"
+                       FontFamily="{DynamicResource UiFontFamily}"
+                       FontSize="12"
+                       Foreground="#B8B2BA"
                        VerticalAlignment="Center" />
           </StackPanel>
         </Border>
 
-        <!-- Standalone Settings Button -->
-        <Button Classes="hud-tile"
-                Command="{Binding ToggleSettingsOverlayCommand}"
-                ToolTip.Tip="Настройки и оформление">
-          <PathIcon Width="15" Height="15"
-                    Foreground="{Binding $parent[Button].Foreground}"
-                    Data="M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12C19.2,11.67 19.18,11.36 19.13,11.06L21.16,9.48C21.34,9.34 21.39,9.07 21.28,8.87L19.36,5.55C19.24,5.33 18.99,5.26 18.77,5.33L16.38,6.29C15.88,5.91 15.35,5.59 14.76,5.35L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4H10.08C9.84,2.4 9.65,2.57 9.61,2.81L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33C5.02,5.25 4.77,5.33 4.65,5.55L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48L4.89,11.06C4.84,11.36 4.8,11.69 4.8,12C4.8,12.31 4.82,12.64 4.87,12.94L2.84,14.52C2.66,14.66 2.61,14.93 2.72,15.13L4.64,18.45C4.76,18.67 5.01,18.74 5.23,18.67L7.62,17.71C8.12,18.09 8.65,18.41 9.24,18.65L9.6,21.19C9.65,21.43 9.84,21.6 10.08,21.6H13.92C14.16,21.6 14.36,21.43 14.39,21.19L14.75,18.65C15.34,18.41 15.88,18.09 16.37,17.71L18.76,18.67C18.98,18.75 19.23,18.67 19.35,18.45L21.27,15.13C21.39,14.91 21.34,14.66 21.15,14.52L19.14,12.94ZM12,15.6C10.02,15.6 8.4,13.98 8.4,12C8.4,10.02 10.02,8.4 12,8.4C13.98,8.4 15.6,10.02 15.6,12C15.6,13.98 13.98,15.6 12,15.6Z" />
-        </Button>
-
-        <!-- Standalone Window Control Buttons (—, □, ✕) -->
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Button Classes="hud-tile"
                   Click="MinimizeButton_Click"
@@ -271,36 +168,42 @@
         </StackPanel>
       </StackPanel>
 
-      <!-- RIGHT EDGE (CENTER): Utility & Links Dock -->
+      <!-- RIGHT EDGE (CENTER): Soft Translucent Vertical Navigation Dock -->
       <Border Classes="hud-dock"
               HorizontalAlignment="Right"
               VerticalAlignment="Center"
-              Margin="0,0,18,0">
-        <StackPanel Spacing="5">
+              Margin="0,0,22,0">
+        <StackPanel Spacing="4">
           <Button Classes="hud-icon"
-                  Command="{Binding OpenGModFolderCommand}"
-                  ToolTip.Tip="Открыть папку Garry's Mod">
-            <PathIcon Width="15" Height="15"
+                  Command="{Binding ToggleSettingsOverlayCommand}"
+                  ToolTip.Tip="Настройки и оформление">
+            <PathIcon Width="17" Height="17"
                       Foreground="{Binding $parent[Button].Foreground}"
-                      Data="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" />
+                      Data="M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12C19.2,11.67 19.18,11.36 19.13,11.06L21.16,9.48C21.34,9.34 21.39,9.07 21.28,8.87L19.36,5.55C19.24,5.33 18.99,5.26 18.77,5.33L16.38,6.29C15.88,5.91 15.35,5.59 14.76,5.35L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4H10.08C9.84,2.4 9.65,2.57 9.61,2.81L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33C5.02,5.25 4.77,5.33 4.65,5.55L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48L4.89,11.06C4.84,11.36 4.8,11.69 4.8,12C4.8,12.31 4.82,12.64 4.87,12.94L2.84,14.52C2.66,14.66 2.61,14.93 2.72,15.13L4.64,18.45C4.76,18.67 5.01,18.74 5.23,18.67L7.62,17.71C8.12,18.09 8.65,18.41 9.24,18.65L9.6,21.19C9.65,21.43 9.84,21.6 10.08,21.6H13.92C14.16,21.6 14.36,21.43 14.39,21.19L14.75,18.65C15.34,18.41 15.88,18.09 16.37,17.71L18.76,18.67C18.98,18.75 19.23,18.67 19.35,18.45L21.27,15.13C21.39,14.91 21.34,14.66 21.15,14.52L19.14,12.94ZM12,15.6C10.02,15.6 8.4,13.98 8.4,12C8.4,10.02 10.02,8.4 12,8.4C13.98,8.4 15.6,10.02 15.6,12C15.6,13.98 13.98,15.6 12,15.6Z" />
           </Button>
-
-          <Rectangle Height="1" Width="18" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,2" />
 
           <Button Classes="hud-icon-accent"
                   Command="{Binding OpenToolsOverlayCommand}"
                   ToolTip.Tip="Инструменты: Мастерская, Esc-меню, кеш">
-            <PathIcon Width="15" Height="15"
+            <PathIcon Width="16" Height="16"
                       Foreground="{Binding $parent[Button].Foreground}"
                       Data="M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z" />
           </Button>
 
-          <Rectangle Height="1" Width="18" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,2" />
+          <Button Classes="hud-icon"
+                  Command="{Binding OpenGModFolderCommand}"
+                  ToolTip.Tip="Открыть папку Garry's Mod">
+            <PathIcon Width="16" Height="16"
+                      Foreground="{Binding $parent[Button].Foreground}"
+                      Data="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" />
+          </Button>
+
+          <Rectangle Height="1" Width="20" Fill="#22FFFFFF" Margin="0,4" />
 
           <Button Classes="hud-icon"
                   Command="{Binding OpenGitHubCommand}"
                   ToolTip.Tip="GitHub: https://github.com/luewy/TruthBullet">
-            <PathIcon Width="15" Height="15"
+            <PathIcon Width="16" Height="16"
                       Foreground="{Binding $parent[Button].Foreground}"
                       Data="M12,2A10,10 0 0,0 2,12C2,16.42 4.87,20.17 8.84,21.5C9.34,21.58 9.5,21.27 9.5,21C9.5,20.77 9.5,20.14 9.5,19.31C6.73,19.91 6.14,17.97 6.14,17.97C5.68,16.81 5.03,16.5 5.03,16.5C4.12,15.88 5.1,15.9 5.1,15.9C6.1,15.97 6.63,16.93 6.63,16.93C7.5,18.45 8.97,18 9.54,17.76C9.63,17.11 9.89,16.67 10.17,16.42C7.95,16.17 5.62,15.31 5.62,11.5C5.62,10.39 6,9.5 6.65,8.79C6.55,8.54 6.2,7.5 6.75,6.15C6.75,6.15 7.59,5.88 9.5,7.17C10.29,6.95 11.15,6.84 12,6.84C12.85,6.84 13.71,6.95 14.5,7.17C16.41,5.88 17.25,6.15 17.25,6.15C17.8,7.5 17.45,8.54 17.35,8.79C18,9.5 18.38,10.39 18.38,11.5C18.38,15.32 16.04,16.16 13.81,16.41C14.17,16.72 14.5,17.33 14.5,18.26C14.5,19.6 14.5,20.68 14.5,21C14.5,21.27 14.66,21.59 15.17,21.5C19.14,20.16 22,16.42 22,12A10,10 0 0,0 12,2Z" />
           </Button>
@@ -308,149 +211,108 @@
           <Button Classes="hud-icon"
                   Command="{Binding OpenShinriSiteCommand}"
                   ToolTip.Tip="Сайт Shinri Trial: https://shinri-trial.ru/">
-            <PathIcon Width="15" Height="15"
+            <PathIcon Width="16" Height="16"
                       Foreground="{Binding $parent[Button].Foreground}"
                       Data="M16.36,14C16.44,13.34 16.5,12.68 16.5,12C16.5,11.32 16.44,10.66 16.36,10H19.74C19.9,10.64 20,11.31 20,12C20,12.69 19.9,13.36 19.74,14M14.59,19.56C15.19,18.45 15.65,17.25 15.97,16H18.92C17.96,17.65 16.43,18.93 14.59,19.56M14.34,14H9.66C9.56,13.34 9.5,12.68 9.5,12C9.5,11.32 9.56,10.65 9.66,10H14.34C14.43,10.65 14.5,11.32 14.5,12C14.5,12.68 14.43,13.34 14.34,14M12,19.96C11.17,18.76 10.5,17.43 10.09,16H13.91C13.5,17.43 12.83,18.76 12,19.96M8,8H5.08C6.03,6.34 7.57,5.06 9.4,4.44C8.8,5.55 8.35,6.75 8,8M5.08,16H8C8.35,17.25 8.8,18.45 9.4,19.56C7.57,18.93 6.03,17.65 5.08,16M4.26,14C4.1,13.36 4,12.69 4,12C4,11.31 4.1,10.64 4.26,10H7.64C7.56,10.66 7.5,11.32 7.5,12C7.5,12.68 7.56,13.34 7.64,14M12,4.03C12.83,5.23 13.5,6.57 13.91,8H10.09C10.5,6.57 11.17,5.23 12,4.03M18.92,8H15.97C15.65,6.75 15.19,5.55 14.59,4.44C16.43,5.07 17.96,6.34 18.92,8M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z" />
           </Button>
         </StackPanel>
       </Border>
 
-      <!-- BOTTOM-LEFT: Redesigned Dark Crimson Active Lobby Card (fixed layout, zero jumps) -->
+      <!-- BOTTOM-LEFT: Minimalist Borderless Lobby Widget (no IP, map, or UDP logs) -->
       <Border Classes="hud-lobby-card"
-              Width="356"
+              Width="296"
               HorizontalAlignment="Left"
               VerticalAlignment="Bottom"
-              Margin="24,0,0,24">
-        <Grid RowDefinitions="Auto,*">
-          <!-- Subtle 2px crimson top accent strip -->
-          <Rectangle Grid.Row="0" Height="2" Fill="{DynamicResource AccentBrush}" Opacity="0.88" />
+              Margin="28,0,0,28"
+              Padding="18,16">
+        <StackPanel Spacing="12">
 
-          <StackPanel Grid.Row="1" Spacing="10" Margin="15,12,15,13">
-            <!-- Header Row: Minimal micro-label left | inline online + ping + icon refresh right -->
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                <TextBlock Classes="mono"
-                           Text="SHINRI TRIAL"
-                           FontSize="9.5"
-                           FontWeight="SemiBold"
-                           LetterSpacing="1.4"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           Opacity="0.88"
-                           VerticalAlignment="Center" />
-                <TextBlock Classes="mono"
-                           Text="·"
-                           FontSize="10"
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           VerticalAlignment="Center" />
-                <TextBlock Classes="mono"
-                           Text="{Binding ServersPage.StateBadgeText}"
-                           FontSize="9.5"
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           VerticalAlignment="Center" />
-              </StackPanel>
-
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <TextBlock Classes="online-text"
-                           Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
-                           Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
-                           Text="{Binding ServersPage.SelectedServerOnline}"
-                           FontSize="11"
-                           FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
-                <TextBlock Classes="mono"
-                           Text="{Binding ServersPage.SelectedServerPing}"
-                           FontSize="10"
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           VerticalAlignment="Center" />
-                <Button Classes="hud-icon"
-                        Width="26"
-                        Height="26"
-                        ToolTip.Tip="Обновить список серверов"
-                        Command="{Binding ServersPage.RefreshServersCommand}">
-                  <PathIcon Width="12" Height="12"
-                            Foreground="{Binding $parent[Button].Foreground}"
-                            Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" />
-                </Button>
-              </StackPanel>
-            </Grid>
-
-            <!-- Server Name + Inline Address / Map -->
-            <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="4">
               <TextBlock Text="{Binding ServersPage.SelectedServerName}"
-                         FontSize="15.5"
-                         FontWeight="SemiBold"
+                         FontFamily="{DynamicResource UiFontFamily}"
+                         FontSize="19"
+                         FontWeight="Bold"
                          Foreground="{DynamicResource TextPrimaryBrush}"
                          TextTrimming="CharacterEllipsis" />
-              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                <TextBlock Classes="mono"
-                           Text="{Binding ServersPage.SelectedServerAddress}"
-                           FontSize="11"
-                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                <Ellipse Width="3" Height="3"
-                         Fill="{DynamicResource AccentBrush}"
-                         IsVisible="{Binding ServersPage.HasSelectedServerMap}"
-                         VerticalAlignment="Center" />
-                <TextBlock Classes="mono"
-                           Text="{Binding ServersPage.SelectedServerMap}"
-                           FontSize="11"
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           IsVisible="{Binding ServersPage.HasSelectedServerMap}"
-                           TextTrimming="CharacterEllipsis" />
-              </StackPanel>
 
-              <!-- Always-reserved expressive occupancy meter row -->
-              <Grid ColumnDefinitions="*,40" Margin="0,5,0,0">
-                <ProgressBar Grid.Column="0"
-                             Classes="capacity-bar expressive"
-                             Classes.low="{Binding ServersPage.IsSelectedServerLowLoad}"
-                             Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
-                             Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
-                             Value="{Binding ServersPage.SelectedServerFillPercent}"
-                             VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1"
-                           Classes="online-text"
-                           Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
-                           Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
-                           Text="{Binding ServersPage.SelectedServerFillPercentDisplay}"
-                           FontSize="11"
-                           FontWeight="Bold"
-                           HorizontalAlignment="Right"
+              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <Ellipse Width="7" Height="7"
+                         Classes="status-dot"
+                         Classes.success="{Binding ServersPage.IsSelectedServerLowLoad}"
+                         Classes.warning="{Binding ServersPage.IsSelectedServerMediumLoad}"
+                         Classes.error="{Binding ServersPage.IsSelectedServerHighLoad}" />
+                <TextBlock Text="{Binding ServersPage.SelectedServerOnline}"
+                           FontFamily="{DynamicResource UiFontFamily}"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="#E2DDE4"
                            VerticalAlignment="Center" />
-              </Grid>
+                <TextBlock Text="·"
+                           FontFamily="{DynamicResource UiFontFamily}"
+                           FontSize="12.5"
+                           Foreground="#8A838E"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ServersPage.SelectedServerPing}"
+                           FontFamily="{DynamicResource UiFontFamily}"
+                           FontSize="12.5"
+                           Foreground="#B8B2BA"
+                           VerticalAlignment="Center" />
+              </StackPanel>
             </StackPanel>
 
-            <!-- Actions Row -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,1,0,0">
-              <Button Grid.Column="0"
-                      Classes="btn-secondary"
-                      Content="Список серверов"
-                      HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Center"
-                      Padding="10,7"
-                      Command="{Binding OpenServersOverlayCommand}" />
+            <Button Grid.Column="1"
+                    Classes="hud-icon"
+                    Width="32"
+                    Height="32"
+                    VerticalAlignment="Top"
+                    ToolTip.Tip="Обновить"
+                    Command="{Binding ServersPage.RefreshServersCommand}">
+              <PathIcon Width="14" Height="14"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" />
+            </Button>
+          </Grid>
 
-              <Button Grid.Column="1"
-                      Classes="btn-reconnect"
-                      IsVisible="{Binding ServersPage.HasLastIp}"
-                      Command="{Binding ServersPage.ReconnectLastIpCommand}"
-                      Margin="8,0,0,0"
-                      Padding="12,7"
-                      ToolTip.Tip="{Binding ServersPage.LastFoundIp, StringFormat='Переподключиться к {0}'}"
-                      Content="Повтор" />
-            </Grid>
-          </StackPanel>
-        </Grid>
+          <!-- Clean subtle occupancy bar -->
+          <ProgressBar Classes="capacity-bar"
+                       Classes.low="{Binding ServersPage.IsSelectedServerLowLoad}"
+                       Classes.medium="{Binding ServersPage.IsSelectedServerMediumLoad}"
+                       Classes.high="{Binding ServersPage.IsSelectedServerHighLoad}"
+                       Value="{Binding ServersPage.SelectedServerFillPercent}" />
+
+          <!-- Clean action buttons -->
+          <Grid ColumnDefinitions="*,Auto">
+            <Button Grid.Column="0"
+                    Classes="btn-soft-action"
+                    Content="Сменить сервер"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding OpenServersOverlayCommand}" />
+
+            <Button Grid.Column="1"
+                    Classes="btn-reconnect"
+                    CornerRadius="12"
+                    BorderThickness="0"
+                    IsVisible="{Binding ServersPage.HasLastIp}"
+                    Command="{Binding ServersPage.ReconnectLastIpCommand}"
+                    Margin="8,0,0,0"
+                    Padding="13,9"
+                    ToolTip.Tip="{Binding ServersPage.LastFoundIp, StringFormat='Переподключиться к {0}'}"
+                    Content="Повтор" />
+          </Grid>
+
+        </StackPanel>
       </Border>
 
-      <!-- BOTTOM-CENTER: Minimal Floating Toast (never overlaps side cards at MinWidth=820) -->
+      <!-- BOTTOM-CENTER: Minimal Floating Toast -->
       <Border Classes="hud-pill"
               IsVisible="{Binding HasStatusToast}"
               HorizontalAlignment="Center"
               VerticalAlignment="Bottom"
-              MaxWidth="340"
-              Margin="396,0,224,28"
-              Padding="11,7">
+              MaxWidth="320"
+              Margin="348,0,260,36"
+              Padding="13,8">
         <Grid ColumnDefinitions="Auto,*,Auto">
           <Ellipse Grid.Column="0"
                    Classes="status-dot"
@@ -460,40 +322,48 @@
                    Margin="0,0,8,0" />
           <TextBlock Grid.Column="1"
                      Text="{Binding StatusMessage}"
-                     FontSize="11"
+                     FontFamily="{DynamicResource UiFontFamily}"
+                     FontSize="12"
                      Foreground="{DynamicResource TextPrimaryBrush}"
                      TextTrimming="CharacterEllipsis"
                      ToolTip.Tip="{Binding StatusMessage}"
                      VerticalAlignment="Center" />
           <Button Grid.Column="2"
                   Classes="hud-icon"
-                  Width="20" Height="20"
+                  Width="22" Height="22"
                   Margin="6,0,0,0"
                   Command="{Binding DismissStatusCommand}"
                   ToolTip.Tip="Скрыть">
-            <PathIcon Width="8" Height="8"
+            <PathIcon Width="9" Height="9"
                       Foreground="{Binding $parent[Button].Foreground}"
                       Data="M19,6.41 L17.59,5 L12,10.59 L6.41,5 L5,6.41 L10.59,12 L5,17.59 L6.41,19 L12,13.41 L17.59,19 L19,17.59 L13.41,12 Z" />
           </Button>
         </Grid>
       </Border>
 
-      <!-- BOTTOM-RIGHT: Flat Modrinth/Linear Primary Play CTA -->
+      <!-- BOTTOM-RIGHT: Large High-Contrast Commercial Play CTA -->
       <Button Classes="btn-hero"
               HorizontalAlignment="Right"
               VerticalAlignment="Bottom"
-              Margin="0,0,24,24"
+              Margin="0,0,28,28"
               Command="{Binding ServersPage.PlaySelectedServerCommand}"
               ToolTip.Tip="{Binding ServersPage.SelectedServerName, StringFormat='Играть: {0}'}">
-        <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-          <Path Data="M2,1.5 L11.5,7 L2,12.5 Z"
-                Fill="{DynamicResource AccentForegroundBrush}"
-                Stretch="Uniform"
-                Width="11" Height="11"
-                VerticalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Border Width="28" Height="28"
+                  CornerRadius="14"
+                  Background="#28FFFFFF">
+            <Path Data="M2,1.5 L11.5,7 L2,12.5 Z"
+                  Fill="{DynamicResource AccentForegroundBrush}"
+                  Stretch="Uniform"
+                  Width="10" Height="10"
+                  Margin="2,0,0,0"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+          </Border>
           <TextBlock Text="{Binding ServersPage.PlayButtonText}"
-                     FontSize="14"
-                     FontWeight="SemiBold"
+                     FontFamily="{DynamicResource UiFontFamily}"
+                     FontSize="16.5"
+                     FontWeight="Bold"
                      VerticalAlignment="Center" />
         </StackPanel>
       </Button>
@@ -506,7 +376,7 @@
     <Grid IsVisible="{Binding IsAnyOverlayOpen}">
       <Button Classes="overlay-backdrop" Command="{Binding CloseOverlaysCommand}" />
 
-      <!-- Settings Full-Window Dark Crimson Overlay -->
+      <!-- Settings Full-Window Overlay -->
       <Border IsVisible="{Binding IsSettingsOverlayOpen}"
               Background="#F20F0B0E">
         <views:SettingsView DataContext="{Binding SettingsPage}" />
@@ -524,10 +394,9 @@
           <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="20,14,14,12">
             <Border Grid.Column="0"
                     Background="{DynamicResource SurfaceInputBrush}"
-                    BorderBrush="{DynamicResource BorderSubtleBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource ControlCornerRadius}"
-                    Padding="3">
+                    BorderThickness="0"
+                    CornerRadius="12"
+                    Padding="4">
               <StackPanel Orientation="Horizontal" Spacing="2">
                 <Button Classes="hud-tab"
                         Classes.active="{Binding IsServersTab}"
@@ -550,7 +419,7 @@
             </Button>
           </Grid>
 
-          <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="{DynamicResource BorderSubtleBrush}" />
+          <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="#1AFFFFFF" />
 
           <ContentControl Grid.Row="1"
                           Content="{Binding CurrentPage}"
